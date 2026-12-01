@@ -1,4 +1,4 @@
-﻿Shader "AgeOfConflicts/BattlefieldTerrain"
+Shader "AgeOfConflicts/BattlefieldTerrain"
 {
     Properties
     {
@@ -11,6 +11,8 @@
         _ScrubColor ("Stony Soil Color", 2D) = "white" {}
         _ScrubNormal ("Stony Soil Normal", 2D) = "bump" {}
         _ScrubMask ("Stony Soil Occlusion and Roughness", 2D) = "white" {}
+        _LitterColor ("Dry Grass and Leaf Litter Color", 2D) = "white" {}
+        _LitterNormal ("Dry Grass and Leaf Litter Normal", 2D) = "bump" {}
         _DryScale ("Dry Ground Texture Scale", Float) = 0.55
         _GravelScale ("Gravel Texture Scale", Float) = 0.57
     }
@@ -28,6 +30,7 @@
         sampler2D _DryColor, _DryNormal, _DryMask;
         sampler2D _GravelColor, _GravelNormal, _GravelMask;
         sampler2D _ScrubColor, _ScrubNormal, _ScrubMask;
+        sampler2D _LitterColor, _LitterNormal;
         float _DryScale, _GravelScale;
 
         struct Input
@@ -59,7 +62,8 @@
             float grit = Field(uv * 2.35 + 15.3);
             float gravel = saturate(input.color.r + (grit - 0.5) * 0.46);
             float path = input.color.g * (1.0 - gravel * 0.68);
-            float scrub = saturate(input.color.b * (0.51 + broad * 1.19) * (1.0 - gravel));
+            float scrub = saturate((0.31 + input.color.b * 0.62) * (0.54 + broad * 0.73) * (1.0 - gravel));
+            float litter = smoothstep(0.23, 0.75, input.color.b + (grit - 0.5) * 0.36) * (1.0 - gravel) * (1.0 - path);
             float wet = input.color.a;
 
             float2 sandUV = uv * _DryScale;
@@ -75,10 +79,26 @@
             float3 bedNormal = UnpackScaleNormal(tex2D(_GravelNormal, gravelUV), 1.16);
             float3 scrubNormal = UnpackScaleNormal(tex2D(_ScrubNormal, scrubUV), 1.45);
 
-            dry *= lerp(float3(1.29, 1.13, 0.82), float3(1.78, 1.43, 1.00), path);
-            dry = lerp(dry, roughSoil * float3(0.91, 0.86, 0.48), scrub);
+            dry *= lerp(float3(1.23, 1.10, 0.80), float3(1.75, 1.53, 1.10), path);
+            float3 stonyTint = lerp(float3(0.94, 0.97, 0.62), float3(1.52, 1.43, 1.04), path);
+            dry = lerp(dry, roughSoil * stonyTint, scrub * (0.72 + grit * 0.33));
             dryMask = lerp(dryMask, scrubMask, scrub);
             sandNormal = normalize(lerp(sandNormal, scrubNormal, scrub));
+            float2 litterUV = float2(uv.x * 0.87 + uv.y * 0.49, uv.y * 0.87 - uv.x * 0.49) * 0.52;
+            float2 litterDx = ddx(litterUV);
+            float2 litterDy = ddy(litterUV);
+            UNITY_BRANCH
+            if (litter > 0.015)
+            {
+                float3 grass = tex2Dgrad(_LitterColor, litterUV, litterDx, litterDy).rgb
+                    * lerp(float3(1.20, 1.19, 0.78), float3(0.82, 1.04, 0.46), input.color.b);
+                float3 matted = UnpackScaleNormal(tex2Dgrad(_LitterNormal, litterUV, litterDx, litterDy), 1.06);
+                matted.xy = float2(matted.x * 0.87 - matted.y * 0.49, matted.y * 0.87 + matted.x * 0.49);
+                float amount = litter * (0.63 + broad * 0.31);
+                dry = lerp(dry, grass, amount);
+                dryMask.rg = lerp(dryMask.rg, float2(0.74, 0.90), amount);
+                sandNormal = normalize(lerp(sandNormal, matted, amount));
+            }
             bed *= lerp(float3(0.90, 0.75, 0.54), float3(1.43, 1.17, 0.87), input.color.g);
             float3 color = lerp(dry, bed, gravel) * (0.74 + broad * 0.42 + grit * 0.14);
             color *= lerp(1.0, float3(0.84, 0.83, 0.71), wet);

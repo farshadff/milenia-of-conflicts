@@ -100,7 +100,8 @@ namespace AgeOfConflicts
             if (z > RiverBattlefield.CenterlineOffsetAt(x))
             {
                 float promontory = Smooth(4.5f, 10.1f, x) * (1f - Smooth(20f, 29f, x));
-                bankDist += promontory * Smooth(2.9f, 5.7f, distance) * 1.28f;
+                float ridge = 1.30f + 0.74f * Mathf.PerlinNoise(x * 0.47f + 28.1f, z * 0.39f + 11.1f);
+                bankDist += promontory * Smooth(2.7f, 5.7f, distance) * ridge;
             }
             float height;
             if (bankDist >= 8f)
@@ -116,26 +117,43 @@ namespace AgeOfConflicts
             else if (bankDist >= 4f) height = Mathf.Lerp(-1.1f, -1.5f, (5.2f - bankDist) / 1.2f);
             else height = Mathf.Lerp(-1.65f, -1.5f, bankDist / 4f);
 
+            float bedNoise = Mathf.PerlinNoise(x * 0.65f + 22f, z * 0.47f + 16f);
+            float bedShape = Mathf.PerlinNoise(x * 0.24f + 63f, z * 0.34f + 31f);
             float fordCenter = -0.69f + z * 0.052f + Mathf.Sin(z * 0.29f) * 0.52f;
-            float fordEdge = Mathf.Abs(x - fordCenter) + (Mathf.PerlinNoise(x * 0.60f + 22f, z * 0.44f + 16f) - 0.5f) * 1.38f;
-            float visibleShelf = 1f - Smooth(1.55f, 5.25f, fordEdge);
+            float fordEdge = Mathf.Abs(x - fordCenter) + (bedNoise - 0.5f) * 0.91f + (bedShape - 0.5f) * 1.31f;
+            float visibleShelf = 1f - Smooth(1.32f, x < fordCenter ? 7.65f : 6.15f, fordEdge);
             float walkableShelf = 1f - Smooth(1.09f, 2.00f, Mathf.Abs(x));
-            float shelf = Mathf.Max(visibleShelf, walkableShelf);
+
+            float upstreamBar = 1f - Smooth(2.5f, 7.65f, Mathf.Abs(x + 19.7f));
+            upstreamBar *= 1f - Smooth(0.52f, 3.75f, Mathf.Abs(z + 1.0f + Mathf.Sin(x * 0.58f) * 0.59f));
+            float southBar = 1f - Smooth(1.7f, 5.02f, Mathf.Abs(x + 7.4f));
+            southBar *= 1f - Smooth(0.33f, 2.64f, Mathf.Abs(z + 5.07f + Mathf.Sin(x * 0.67f) * 0.63f));
+            float drownedGravel = Mathf.Max(upstreamBar, southBar);
+            height = Mathf.Max(height, Mathf.Lerp(-1.64f, WaterElevation - 0.53f - bedShape * 0.17f, drownedGravel));
+
             float grain = Mathf.PerlinNoise(x * 0.90f + 13f, z * 0.84f + 41f) - 0.5f;
             height += grain * 0.095f;
-            return Mathf.Lerp(height, Mathf.Max(height, WaterElevation - 0.30f), shelf);
+            float visibleBed = Mathf.Lerp(height, Mathf.Max(height, WaterElevation - 0.31f + grain * 0.16f), visibleShelf);
+            return Mathf.Lerp(visibleBed, Mathf.Max(visibleBed, WaterElevation - 0.30f), walkableShelf);
         }
 
         private static Color SurfaceMask(float x, float z, float height)
         {
             float dist = ShoreDistance(x, z);
             float noise = Mathf.PerlinNoise(x * 0.82f + 18.6f, z * 0.76f + 7.1f);
-            float low = Mathf.PerlinNoise(x * 0.22f + 17f, z * 0.24f + 39f);
             float road = 1f - Smooth(0.80f, 2.85f, TrackDistance(x, z) + (noise - 0.5f) * 1.24f);
             float gravel = 1f - Smooth(7.0f, 9.6f, dist + (noise - 0.5f) * 1.2f);
-            float scrub = (1f - road * 0.86f) * Smooth(0.27f, 0.67f, low + (noise - 0.5f) * 0.24f) * Smooth(7.45f, 9.05f, dist);
             float damp = 1f - Smooth(WaterElevation + 0.09f, WaterElevation + 0.25f, height + (noise - 0.5f) * 0.04f);
-            return new Color(gravel, road, scrub, damp);
+            return new Color(gravel, road, VegetationCover(x, z), damp);
+        }
+
+        internal static float VegetationCover(float x, float z)
+        {
+            float bed = Smooth(7.45f, 9.35f, ShoreDistance(x, z));
+            float path = Smooth(1.09f, 2.62f, TrackDistance(x, z));
+            float patch = Mathf.PerlinNoise(x * 0.26f + 17f, z * 0.29f + 39f);
+            float edge = Mathf.PerlinNoise(x * 0.59f + 18.6f, z * 0.65f + 7.1f);
+            return bed * path * Smooth(0.25f, 0.68f, patch + (edge - 0.5f) * 0.39f);
         }
 
         private static float Smooth(float low, float high, float value)

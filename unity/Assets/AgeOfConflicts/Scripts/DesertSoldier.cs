@@ -24,6 +24,7 @@ namespace AgeOfConflicts
         private bool isSelected;
         private Quaternion movementRotation;
         private FordSoldierPose pose;
+        private FordSoldierMotion motion;
 
         private void Awake()
         {
@@ -31,6 +32,7 @@ namespace AgeOfConflicts
             selectionRing = GetComponentInChildren<LineRenderer>();
             if (selectionRing != null) selectionRing.useWorldSpace = true;
             pose = FordSoldierPose.From(transform);
+            motion = GetComponent<FordSoldierMotion>();
         }
 
         public void Configure(string label, Material ringMaterial, Color factionColor, float phase, float period)
@@ -104,6 +106,7 @@ namespace AgeOfConflicts
         {
             Vector3 groundPosition = new Vector3(transform.position.x, 0f, transform.position.z);
             Vector3 beforeMove = groundPosition;
+            Quaternion beforeTurn = movementRotation;
             RiverBattlefield river = RiverBattlefield.Active;
 
             if (isMoving)
@@ -135,6 +138,25 @@ namespace AgeOfConflicts
             }
 
             float cycle = Time.time * (Mathf.PI * 2f / Mathf.Max(0.5f, idlePeriod)) + idlePhase;
+            float groundHeight = river == null ? 0f : river.GroundHeight(groundPosition);
+            float waterDepth = river == null ? 0f : river.WaterDepthAt(groundPosition);
+            float distance = Vector3.Distance(beforeMove, groundPosition);
+            if (motion != null && motion.IsReady)
+            {
+                transform.SetPositionAndRotation(new Vector3(groundPosition.x, groundHeight, groundPosition.z), movementRotation);
+                float yawDelta = Vector3.SignedAngle(beforeTurn * Vector3.forward, movementRotation * Vector3.forward, Vector3.up);
+                motion.Advance(distance, waterDepth, cycle / (Mathf.PI * 2f), yawDelta, Time.deltaTime, river);
+            }
+            else
+            {
+                ApplyLegacyPose(groundPosition, groundHeight, waterDepth, distance, cycle, river);
+            }
+            if (isSelected && selectionRing != null) PlaceSelectionRing(river, false);
+        }
+
+        private void ApplyLegacyPose(Vector3 position, float groundHeight, float waterDepth, float distance, float cycle,
+            RiverBattlefield river)
+        {
             float bob = isMoving
                 ? 0.035f + Mathf.Sin(cycle * 2.6f) * 0.032f
                 : 0.018f + Mathf.Sin(cycle) * 0.014f;
@@ -142,15 +164,11 @@ namespace AgeOfConflicts
             float lean = Mathf.Sin(cycle * (isMoving ? 2.6f : 0.5f)) * (isMoving ? 1.5f : 0.35f);
             transform.rotation = movementRotation * Quaternion.Euler(lean, sway, 0f);
 
-            float groundHeight = river == null ? 0f : river.GroundHeight(groundPosition);
-            float waterDepth = river == null ? 0f : river.WaterDepthAt(groundPosition);
             if (pose != null) bob = 0.005f + Mathf.Sin(cycle) * 0.004f;
-            transform.position = new Vector3(groundPosition.x, groundHeight + bob, groundPosition.z);
-            Transform planted = pose?.Update(Vector3.Distance(beforeMove, groundPosition), waterDepth, cycle, Time.deltaTime);
+            transform.position = new Vector3(position.x, groundHeight + bob, position.z);
+            Transform planted = pose?.Update(distance, waterDepth, cycle, Time.deltaTime);
             if (planted != null && river != null && river.footsteps != null)
                 river.footsteps.Emit(planted.position, river);
-
-            if (isSelected && selectionRing != null) PlaceSelectionRing(river, false);
         }
 
         private void PlaceSelectionRing(RiverBattlefield river, bool force)

@@ -1,6 +1,6 @@
 # Age of Conflicts — Blender
 
-Open `RiverFordEnvironment.blend` for the wall, smaller rocks and olive tree, `RiverFordBoulderScans.blend` for the large rocks and their packed maps, and `RiverFordSoldiers.blend` for the Sasanian and Roman rigs. Run these commands from the project root to export the models for Unity.
+Open `RiverFordEnvironment.blend` for the wall, smaller rocks and two olive models, `RiverFordBoulderScans.blend` for the large rocks and their packed maps, and `RiverFordSoldiers.blend` for the Sasanian and Roman rigs. Unhide the two `LeavesLOD1` objects to edit the distant crowns in Blender. Run these commands from the project root to export the models for Unity.
 
     blender --background --python .\blender\scripts\build_ford_environment.py
     blender --background --python .\blender\scripts\build_ford_boulder_scans.py
@@ -9,6 +9,8 @@ Open `RiverFordEnvironment.blend` for the wall, smaller rocks and olive tree, `R
 The environment FBXs go to `unity/Assets/AgeOfConflicts/Art/Models`. The soldier FBXs go to `unity/Assets/AgeOfConflicts/Characters/Exports`. Unity applies the material and scenery setup when rebuilding Desert Battlefield. The [graphics roadmap](../docs/river-ford-graphics-roadmap.md) links to the wiki references and recent captures.
 
 The soldier builder uses the checked-in face and eye subset in `references/ford_head_source.json`. Its source and CC0 license are recorded in the file. The boulder builder re-exports its textures from the saved Blender source.
+
+Select either soldier rig in `RiverFordSoldiers.blend` and open the Nonlinear Animation editor to see its six actions. The Dopesheet Action Editor exposes the keys for ready, walk, wade, left turn, right turn and stop. The checked-in export script regenerates the source scene, including the actions in `scripts/ford_motion.py`. Export a hand-edited scene with **NLA Strips** enabled and **All Actions** disabled to keep the six clip names per rig.
 
 ## Original character study
 

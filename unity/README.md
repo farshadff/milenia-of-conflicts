@@ -17,7 +17,7 @@ The channel is carved into the battlefield mesh and reaches 1.5 m deep. The wate
 
 ## Models and animation
 
-The four soldiers use two Blender rigs with fitted faces, layered armor, cloth, and faction shields. Their selection rings follow the land and water surface. Walking and wading poses drive dust and water ripples at the feet. Authored animation and detailed material bakes are tracked in the [graphics roadmap](../docs/river-ford-graphics-roadmap.md).
+The four soldiers use two Blender rigs with fitted faces, layered armor, cloth and faction shields. Unity blends the imported ready, walk, wade, turn and stop actions with gait measured from travel distance. It places boots against the terrain and uses foot contacts for dust and water ripples. Selection rings follow the land and water surface. The [graphics roadmap](../docs/river-ford-graphics-roadmap.md) tracks remaining material and performance work.
 
 ## Blender handoff
 

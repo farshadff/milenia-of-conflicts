@@ -53,6 +53,62 @@ namespace AgeOfConflicts
             };
             output.SetPixels32(pixels);
             output.Apply(false);
+            return SaveTexture(output);
+        }
+
+        internal static Texture2D CausticPattern()
+        {
+            const int size = 192;
+            const int cells = 7;
+            var seeds = new Vector2[cells * cells];
+            var random = new System.Random(8926);
+            for (int i = 0; i < seeds.Length; i++)
+                seeds[i] = new Vector2(0.10f + (float)random.NextDouble() * 0.80f, 0.10f + (float)random.NextDouble() * 0.80f);
+
+            var samples = new byte[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float u = (x + 0.5f) / size;
+                float v = (y + 0.5f) / size;
+                float angle = 2f * Mathf.PI;
+                var location = new Vector2(
+                    u * cells + 0.20f * Mathf.Sin((u + v * 2f) * angle) + 0.08f * Mathf.Cos((3f * u - v) * angle),
+                    v * cells + 0.23f * Mathf.Cos((u - v) * angle) + 0.12f * Mathf.Sin((u + 2f * v) * angle));
+                int column = Mathf.FloorToInt(location.x);
+                int row = Mathf.FloorToInt(location.y);
+                float nearest = float.MaxValue;
+                float second = float.MaxValue;
+                for (int j = row - 1; j <= row + 1; j++)
+                for (int i = column - 1; i <= column + 1; i++)
+                {
+                    int seedX = (i + cells) % cells;
+                    int seedY = (j + cells) % cells;
+                    Vector2 delta = new Vector2(i, j) + seeds[seedY * cells + seedX] - location;
+                    float distance = delta.sqrMagnitude;
+                    second = Mathf.Min(second, Mathf.Max(nearest, distance));
+                    nearest = Mathf.Min(nearest, distance);
+                }
+                float edge = second - nearest;
+                float filament = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.015f, 0.20f, edge));
+                float halo = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.029f, 0.48f, edge));
+                float focus = 0.70f + 0.30f * Mathf.Cos((2f * u + v) * angle);
+                samples[y * size + x] = (byte)Mathf.RoundToInt((filament * 0.80f + halo * 0.20f) * focus * 255f);
+            }
+
+            var output = new Texture2D(size, size, TextureFormat.R8, true, true)
+            {
+                name = "Ford_Caustic_Pattern",
+                filterMode = FilterMode.Trilinear,
+                wrapMode = TextureWrapMode.Repeat
+            };
+            output.SetPixelData(samples, 0);
+            output.Apply();
+            return SaveTexture(output);
+        }
+
+        private static Texture2D SaveTexture(Texture2D output)
+        {
             string path = FordArtAssets.EnvironmentFolder + "/" + output.name + ".asset";
             var stored = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
             if (stored == null)

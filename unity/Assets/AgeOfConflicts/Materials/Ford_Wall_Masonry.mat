@@ -37,11 +37,11 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _AlbedoBoost: 1
-    - _Bleach: 0.42
-    - _BumpScale: 1.28
+    - _AlbedoBoost: 1.22
+    - _Bleach: 0.51
+    - _BumpScale: 1.41
     - _Wetness: 0
     m_Colors:
-    - _Color: {r: 1, g: 0.9490196, b: 0.8627451, a: 1}
+    - _Color: {r: 1, g: 0.9411765, b: 0.84313726, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

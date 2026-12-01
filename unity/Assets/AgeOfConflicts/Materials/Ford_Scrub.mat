@@ -25,7 +25,8 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Translucency: 0.09
+    - _CanopyDetail: 0
+    - _Translucency: 0.07
     - _Wind: 0.034
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}

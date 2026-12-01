@@ -25,9 +25,10 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Translucency: 0.066
+    - _CanopyDetail: 1
+    - _Translucency: 0.045
     - _Wind: 0.045
     m_Colors:
-    - _Color: {r: 0.74509805, g: 0.7372549, b: 0.4745098, a: 1}
+    - _Color: {r: 0.96862745, g: 0.92941177, b: 0.76862746, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

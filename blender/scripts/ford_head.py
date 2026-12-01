@@ -58,6 +58,8 @@ def add_beard(soldier, points, source, face_object):
         for index in corners:
             x, y, z = source["vertices"][index]
             edge = 6.70 + min(0.39, abs(x) * 0.65) + math.sin(x * 43.1) * 0.031
+            if not soldier.teal:
+                edge -= 0.065
             if not (6.14 <= y <= edge and z > 0.66 and abs(x) < 0.70):
                 matched = False
                 break
@@ -68,7 +70,8 @@ def add_beard(soldier, points, source, face_object):
     vertices = []
     for index in indices:
         x, y, _ = source["vertices"][index]
-        puff = 0.0026 + 0.0071 * gaussian(y, 6.38, 0.22) * gaussian(x, 0, 0.46)
+        length = 0.0071 if soldier.teal else 0.0034
+        puff = 0.0026 + length * gaussian(y, 6.38, 0.22) * gaussian(x, 0, 0.46)
         puff *= 1 + 0.16 * math.sin(x * 66 + y * 17)
         vertices.append(points[index] + face_object.data.vertices[index].normal * puff)
     soldier.mesh("Natural beard along the jaw", "Head", "hair", vertices,
@@ -92,8 +95,7 @@ def add_head(soldier):
     rgba = [v for point in head["vertices"] for v in skin_tint(point, soldier.teal)]
     colors.data.foreach_set("color", rgba)
     face.data.color_attributes.active_color = colors
-    if soldier.teal:
-        add_beard(soldier, points, head, face)
+    add_beard(soldier, points, head, face)
 
     for label in ("helper-l-eye", "helper-r-eye"):
         eye = parts[label]

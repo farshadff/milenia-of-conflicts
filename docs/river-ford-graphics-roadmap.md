@@ -79,7 +79,7 @@ Sculpt folds and armor surfaces at high resolution, build lighter meshes with cl
 
 Start with 1K maps for small shared surfaces and 2K for the wall and hero character atlases as needed. Set levels of detail for rocks, trees and characters, keep grass and small props batched or instanced, and monitor the depth and transparent passes over the river. Profile a Windows player with all four units moving while panning and zooming. Use 30 fps at 1080p as a starting target on the current Intel UHD machine, and set the higher tier after measuring on a discrete GPU.
 
-Use the budgets as profiling starting points. Aim to pack each soldier's material slots into 2–4 atlases, and budget geometry for details that change the silhouette. The first olive tree has two foliage meshes. Keep foliage density and contact shadows on the close model and use the cheaper crown at distant zoom.
+Use the budgets as profiling starting points. Aim to pack each soldier's material slots into 2–4 atlases, and budget geometry for details that change the silhouette. Each olive model has a full crown and a lower-density mesh for distant zoom. Keep foliage and contact shadows on the close model, and divide small vegetation by bank and distance along the river so Unity can reject off-camera patches.
 
 **Ready when** the fixed shot meets the visual targets below and the player runs smoothly at the chosen quality level. Record device, resolution, frame time and setting for each profile.
 
@@ -94,13 +94,17 @@ Use the budgets as profiling starting points. Aim to pack each soldier's materia
 
 The playable scene is [DesertBattlefield.unity](../unity/Assets/AgeOfConflicts/Scenes/DesertBattlefield.unity) and the close-up scene is [CharacterWorkshop.unity](../unity/Assets/AgeOfConflicts/Scenes/CharacterWorkshop.unity). Open the Unity folder in Unity Hub. Use **Age of Conflicts > Build Desert Battlefield** to regenerate the scripted scene, then open the Game view or press Play. The [Unity README](../unity/README.md) describes the controls and ford dimensions.
 
-1. Open [RiverFordEnvironment.blend](../blender/RiverFordEnvironment.blend) for the wall, original rock shapes and olive tree with two crown meshes. Open [RiverFordBoulderScans.blend](../blender/RiverFordBoulderScans.blend) for the larger bank rocks and their packed maps. Open [RiverFordSoldiers.blend](../blender/RiverFordSoldiers.blend) for the shared soldier rigs and editable kit meshes. The [Blender README](../blender/README.md) has the export commands.
+1. Open [RiverFordEnvironment.blend](../blender/RiverFordEnvironment.blend) for the wall, original rock shapes and two olive trees with close and distant crown meshes. Open [RiverFordBoulderScans.blend](../blender/RiverFordBoulderScans.blend) for the larger bank rocks and their packed maps. Open [RiverFordSoldiers.blend](../blender/RiverFordSoldiers.blend) for the shared soldier rigs and editable kit meshes. The [Blender README](../blender/README.md) has the export commands.
 2. After importing FBX or texture updates, rebuild Desert Battlefield. Use **Age of Conflicts > Build Character Workshop** to put the same two kits on the display plinth.
 3. Open the saved battlefield in Edit Mode and choose **Age of Conflicts > Capture River Ford Comparison** for a repeatable 1961 × 802 capture. Preserve the alignment of render meshes and gameplay footprints when exporting an update.
 
 ## Current art pass
 
-The battlefield has the tighter overhead composition, modeled olive trees, a crenellated wall and scanned sandstone mixed with smaller authored stones. The water refracts the scene beneath it, absorbs color with depth and gathers moving foam around rock contacts. The soldiers use two rigged kits with fitted faces and eyes, posed fingers and faction details. The current gait drives shallow water ripples and land dust. The four named units share two main meshes. This pass uses Unity's Built-In pipeline.
+The battlefield uses the fixed overhead composition in Unity's Built-In pipeline. The Blender set includes two olive trees with exposed roots, irregular bark ridges, branching leaf sprays and fruit. Unity uses the same terrain mask to place modeled ground cover and blend the dry grass texture around the approaches. The wall has staggered blocks, chipped edges, two terracotta trim courses and split capstones.
+
+Sandstone outcrops and gravel bars break up the channel upstream and on both banks. The ramp into the ford is gentler on the upstream side. Clusters of submerged cobbles and two drifting layers of refracted light break up the bed. The water gathers foam at rock contacts.
+
+The soldiers have fitted faces, modeled beards, curved shields, beveled lamellar plates and deeper cloak folds. The Romans have leather waist strips and a diagonal belt. Each Blender rig has six editable actions for ready, walk, wade, left turn, right turn and stop. Unity blends them by travel distance and depth, places boots on the terrain, and puts dust or ripples at foot contact. The cloak weights and crest bones carry secondary motion.
 
 | Review | Image |
 | --- | --- |
@@ -111,19 +115,28 @@ The battlefield has the tighter overhead composition, modeled olive trees, a cre
 | Alternate zooms | [Near view](art-review/river-ford-near-review.jpg) and [far view](art-review/river-ford-far-review.jpg) |
 | Current soldier kits | [Workshop capture](art-review/river-ford-workshop.jpg) |
 
+| Comparison at 1961 × 802 | What the two frames show |
+| --- | --- |
+| River and crossing | The diagonal channel, upstream boulders and pale ford sit in the same parts of the frame. The wiki has more rocks visible below the surface and finer variation in the water around them. |
+| Wall and banks | The chipped caps and terracotta trim are readable on the far bank. The wiki has thicker clumps around the stonework and darker shaded pockets inside the olive crowns. |
+| Soldier pairs | Each faction's shields and equipment are readable at the opening distance. The wiki's skin, cloth folds and armor have finer surface detail, especially in the close-up studies. |
+
 The standalone Windows player rendered the opening shot at 1961 × 802, accepted routes for all four units and recorded each unit wading and reaching the opposite bank. The wading capture shows selection rings on top of the water. The far view confirms the terrain fills the frame at the sampled camera position. The review issued move orders through the game's unit controls in code. Continuous presentation timing remains open. [Play review record](art-review/play-review.txt)
 
-The opening positions and reference frame are established. The wiki still has deeper foliage volume, more varied stone shapes, richer bank ground cover and finer skin, draped cloth and armor detail. Continue with those art upgrades, authored animation and the render pipeline and performance work before calling the scene matched.
+An offscreen 1080p diagnostic on Intel UHD Graphics used Ultra settings and 2× MSAA. Across 80 synchronized camera renders during movement, the current build measured 22.3 ms at the median and 25.1 ms at the 95th percentile. The preceding rehearsal measured 22.4 ms and 36.1 ms, respectively. The diagnostic includes a GPU readback. Measure presented frames during continuous play to verify the 33.3 ms budget for 30 fps. [Render cost record](art-review/render-cost.txt)
+
+At close zoom, refine the olive interiors, the ground cover and the soldiers' texture bakes. Compare the render pipelines and measure the performance tiers during presented gameplay.
 
 ### Source textures in the Unity project
 
-The color, tangent normal, and packed occlusion, roughness and metal maps in the Art/Textures folder are from these CC0 sources. The original sculpted and procedural meshes live in this workspace.
+The textures used for color, tangent normals, occlusion, roughness and metal in the Art/Textures folder come from these CC0 sources. The original sculpted and procedural meshes live in this workspace.
 
 | Ground or prop | Source |
 | --- | --- |
 | Worn sand and track | [Sandy Gravel 02](https://polyhaven.com/a/sandy_gravel_02) |
 | Ford and damp gravel | [Floor Pebbles 01](https://polyhaven.com/a/floor_pebbles_01) |
 | Rocky patches on the banks | [Dry Ground Rocks](https://polyhaven.com/a/dry_ground_rocks) |
+| Dry grass and leaf litter color and normal | [Withered Grass](https://polyhaven.com/a/withered_grass) |
 | Smaller authored stones | [Rock Boulder Cracked](https://polyhaven.com/a/rock_boulder_cracked) |
 | Large bank rocks and scans | [Namaqualand Boulder 03](https://polyhaven.com/a/namaqualand_boulder_03) and [Namaqualand Boulder 05](https://polyhaven.com/a/namaqualand_boulder_05) |
 | Sandstone wall | [Sandstone Cracks](https://polyhaven.com/a/sandstone_cracks) |

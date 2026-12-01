@@ -18,7 +18,7 @@ namespace AgeOfConflicts
             var contacts = new FordWaterContacts();
             BuildWall(group, obstacles);
             BuildTrees(group, obstacles);
-            BuildStoneBeds(group, contacts);
+            BuildStoneBeds(group, obstacles, contacts);
             BuildScanBoulders(group, obstacles, contacts);
             BuildScrub(group);
             water.SetTexture("_ContactFoam", contacts.Save());
@@ -42,21 +42,21 @@ namespace AgeOfConflicts
         {
             var placements = new[]
             {
-                (-5.41f, -13.32f, 24f, 1.36f),
-                (-9.12f, 7.24f, 162f, 0.81f),
-                (11.85f, 9.40f, -72f, 1.08f),
-                (0.10f, 17.5f, 101f, 0.77f),
-                (26f, -18f, 39f, 1.07f),
-                (-22f, -16.8f, 153f, 0.90f),
-                (-23.8f, 14.4f, -120f, 1.08f),
-                (23f, 18.3f, 46f, 0.92f),
+                (-5.41f, -13.32f, 24f, 1.39f, true),
+                (-9.12f, 7.24f, 162f, 0.81f, false),
+                (11.85f, 9.40f, -72f, 1.14f, true),
+                (0.10f, 17.5f, 101f, 0.77f, false),
+                (26f, -18f, 39f, 1.07f, false),
+                (-22f, -16.8f, 153f, 0.90f, true),
+                (-23.8f, 14.4f, -120f, 1.08f, false),
+                (23f, 18.3f, 46f, 0.92f, true),
             };
             Material bark = FordArtAssets.Bark();
             Material leaves = FordArtAssets.Foliage(true);
             for (int index = 0; index < placements.Length; index++)
             {
-                var (x, z, yaw, size) = placements[index];
-                GameObject tree = Instance("FordOlive", "Olive_" + (index + 1), parent, x, z, yaw, size);
+                var (x, z, yaw, size, veteran) = placements[index];
+                GameObject tree = Instance(veteran ? "FordOlive" : "FordOliveWild", "Olive_" + (index + 1), parent, x, z, yaw, size);
                 MeshRenderer barkRenderer = null;
                 MeshRenderer leavesRenderer = null;
                 MeshRenderer distantLeaves = null;
@@ -72,7 +72,7 @@ namespace AgeOfConflicts
                     var lod = tree.AddComponent<LODGroup>();
                     lod.SetLODs(new[]
                     {
-                        new LOD(0.18f, new Renderer[] { barkRenderer, leavesRenderer }),
+                        new LOD(0.20f, new Renderer[] { barkRenderer, leavesRenderer }),
                         new LOD(0.025f, new Renderer[] { barkRenderer, distantLeaves })
                     });
                     lod.RecalculateBounds();
@@ -97,7 +97,7 @@ namespace AgeOfConflicts
             return instance;
         }
 
-        private static void BuildStoneBeds(Transform parent, FordWaterContacts contacts)
+        private static void BuildStoneBeds(Transform parent, List<Collider> obstacles, FordWaterContacts contacts)
         {
             GameObject rockModel = FordArtAssets.Model("FordRocks");
             MeshFilter[] variants = rockModel.GetComponentsInChildren<MeshFilter>();
@@ -128,6 +128,36 @@ namespace AgeOfConflicts
                 }
             }
 
+            var outcrops = new[]
+            {
+                (-22.24f, -2.13f, 1.57f, 1, 0.64f), (-21.03f, -2.52f, 1.10f, 3, 0.48f),
+                (-20.77f, -0.37f, 0.91f, 0, 0.26f), (-19.48f, -1.60f, 0.54f, 2, 0.20f),
+                (-18.64f, -0.58f, 1.29f, 0, 0.62f), (-17.28f, -0.01f, 0.52f, 1, 0.15f),
+                (-16.45f, -0.76f, 0.84f, 3, 0.39f),
+                (-9.88f, -4.64f, 0.70f, 3, 0.19f), (-8.20f, -4.73f, 0.65f, 2, 0.21f),
+                (-7.29f, -5.61f, 0.83f, 0, 0.43f), (-6.14f, -5.80f, 0.49f, 1, 0.25f),
+                (-4.61f, -5.54f, 0.81f, 3, 0.46f),
+                (4.72f, -7.46f, 0.72f, 0, 0.32f), (6.32f, -6.94f, 0.95f, 3, 0.51f),
+                (7.94f, -7.09f, 0.49f, 2, 0.23f), (11.98f, -4.82f, 0.60f, 3, 0.16f),
+                (7.38f, 4.93f, 0.80f, 0, 0.34f), (9.74f, 4.21f, 0.92f, 3, 0.54f),
+                (12.68f, 4.91f, 0.65f, 1, 0.22f), (15.36f, 4.51f, 1.03f, 3, 0.48f),
+                (17.08f, 4.40f, 0.81f, 0, 0.32f), (19.16f, 4.43f, 1.23f, 3, 0.53f),
+            };
+            foreach (var (x, z, size, shape, exposed) in outcrops)
+            {
+                Mesh rock = variants[shape].sharedMesh;
+                float above = FordLandscape.WaterElevation + exposed;
+                float ground = FordLandscape.Height(x, z);
+                float bottom = Mathf.Min(ground - 0.06f, FordLandscape.WaterElevation - 0.22f);
+                var scale = new Vector3(size, (above - bottom) / rock.bounds.size.y, size * Range(random, 0.72f, 1.03f));
+                var rotation = Quaternion.Euler(0, Range(random, 0f, 360f), 0);
+                var position = new Vector3(x, bottom - rock.bounds.min.y * scale.y, z);
+                wet.Add(new CombineInstance { mesh = rock, transform = Matrix4x4.TRS(position, rotation, scale) });
+                contacts.Add(rock.bounds, position, rotation, scale);
+                if (ground >= FordLandscape.WaterElevation - 0.40f)
+                    AddBoulderFootprint(parent, obstacles, new Vector3(x, above - exposed * 0.30f, z), size * 0.63f);
+            }
+
             Mesh pebble = Pebble();
             for (int index = 0; index < 2350; index++)
             {
@@ -142,6 +172,40 @@ namespace AgeOfConflicts
                 bool fordCobble = index < 1080 && Mathf.Abs(cross) < 7.4f;
                 float size = fordCobble ? Range(random, 0.05f, 0.22f) : Range(random, 0.035f, 0.20f);
                 AddStone(x, z, size, pebble, dry, wet, random, fordCobble ? 1.60f : 1f);
+            }
+            for (int cluster = 0; cluster < 165; cluster++)
+            {
+                float x = Range(random, -12.5f, 17.8f);
+                float bank = cluster % 2 == 0 ? 1f : -1f;
+                float z = RiverBattlefield.CenterlineOffsetAt(x) + bank * Range(random, 5.4f, 16.9f);
+                if (Mathf.Abs(x) < 3.9f && Mathf.Abs(z) < 7.6f) continue;
+                int count = random.Next(3, 9);
+                for (int stone = 0; stone < count; stone++)
+                {
+                    float px = x + Range(random, -0.73f, 0.73f);
+                    float pz = z + Range(random, -0.56f, 0.56f);
+                    float size = Range(random, 0.046f, stone == 0 ? 0.24f : 0.139f);
+                    AddStone(px, pz, size, pebble, dry, wet, random, 1.31f);
+                }
+            }
+
+            var shoalRandom = new Random(9631);
+            for (int cluster = 0; cluster < 96; cluster++)
+            {
+                float across = Range(shoalRandom, -7.3f, 7.3f);
+                float side = cluster % 3 == 0 ? 1f : -1f;
+                float x = side * Range(shoalRandom, 2.8f, side < 0 ? 7.8f : 5.8f) + across * 0.08f;
+                float z = RiverBattlefield.CenterlineOffsetAt(x) + across;
+                int stones = shoalRandom.Next(3, 8);
+                for (int index = 0; index < stones; index++)
+                {
+                    float px = x + Range(shoalRandom, -0.65f, 0.87f);
+                    float pz = z + Range(shoalRandom, -0.56f, 0.56f);
+                    float depth = FordLandscape.WaterElevation - FordLandscape.Height(px, pz);
+                    if (depth < 0.35f || depth > 1.16f) continue;
+                    float size = Range(shoalRandom, 0.067f, index == 0 ? 0.265f : 0.172f);
+                    AddStone(px, pz, size, pebble, dry, wet, shoalRandom, 1.55f);
+                }
             }
 
             AddRenderer(parent, Combine("MVP_River_Stones", dry), FordArtAssets.Stone(false), "Dry_Sandstone_Clusters");
@@ -218,13 +282,7 @@ namespace AgeOfConflicts
                     contacts.Add(mesh.bounds, position, rotation, scale);
 
                     if (ground < FordLandscape.WaterElevation - 0.40f) continue;
-                    var root = new GameObject("Boulder_Footprint");
-                    root.transform.SetParent(parent, false);
-                    root.transform.position = position + Vector3.up * (0.32f * size);
-                    var obstacle = root.AddComponent<SphereCollider>();
-                    obstacle.radius = size * 0.47f;
-                    obstacles.Add(obstacle);
-                    root.isStatic = true;
+                    AddBoulderFootprint(parent, obstacles, position + Vector3.up * (0.32f * size), size * 0.47f);
                 }
                 if (dry.Count > 0)
                     AddRenderer(parent, Combine("Ford_Rock_Scan_0" + variant + "_Dry", dry), FordArtAssets.ScanStone(source, false),
@@ -233,6 +291,17 @@ namespace AgeOfConflicts
                     AddRenderer(parent, Combine("Ford_Rock_Scan_0" + variant + "_Wet", wet), FordArtAssets.ScanStone(source, true),
                         "Sandstone_Scan_0" + variant + "_Wet");
             }
+        }
+
+        private static void AddBoulderFootprint(Transform parent, List<Collider> obstacles, Vector3 position, float radius)
+        {
+            var root = new GameObject("Boulder_Footprint");
+            root.transform.SetParent(parent, false);
+            root.transform.position = position;
+            var obstacle = root.AddComponent<SphereCollider>();
+            obstacle.radius = radius;
+            obstacles.Add(obstacle);
+            root.isStatic = true;
         }
 
         private static Mesh Pebble()
@@ -274,57 +343,86 @@ namespace AgeOfConflicts
 
         private static void BuildScrub(Transform parent)
         {
+            const int bands = 8;
             var random = new Random(1341);
-            var mesh = new ScrubMesh();
-            for (int patch = 0; patch < 1770; patch++)
+            var bankMeshes = new ScrubMesh[2, bands];
+            for (int attempt = 0; attempt < 2960; attempt++)
             {
-                float x = Range(random, -32f, 34f);
-                float cross = Range(random, 8.1f, 24.5f) * (patch % 2 == 0 ? 1f : -1f);
+                float x = Range(random, -36f, 36f);
+                float cross = Mathf.Lerp(8.35f, 27.1f, Mathf.Pow((float)random.NextDouble(), 1.34f))
+                    * (attempt % 2 == 0 ? 1f : -1f);
                 float z = RiverBattlefield.CenterlineOffsetAt(x) + cross;
-                if (FordLandscape.TrackDistance(x, z) < 1.65f ||
-                    Mathf.PerlinNoise(x * 0.37f + 14f, z * 0.38f + 29f) < 0.35f) continue;
+                float cover = FordLandscape.VegetationCover(x, z);
+                if (cover < 0.12f || random.NextDouble() > Mathf.Lerp(0.12f, 0.95f, cover)) continue;
 
-                bool flowers = random.NextDouble() > 0.74;
-                int count = flowers ? random.Next(14, 28) : random.Next(9, 20);
-                for (int stem = 0; stem < count; stem++)
+                int bank = cross < 0f ? 0 : 1;
+                int band = Mathf.Clamp(Mathf.FloorToInt((x + 36f) / 9f), 0, bands - 1);
+                ScrubMesh patch = bankMeshes[bank, band] ??= new ScrubMesh();
+                float size = Range(random, 0.72f, 1.24f);
+                int count = random.Next(2, 5);
+                for (int tuft = 0; tuft < count; tuft++)
                 {
-                    float dx = x + Range(random, -0.52f, 0.52f);
-                    float dz = z + Range(random, -0.47f, 0.47f);
-                    var root = new Vector3(dx, FordLandscape.Height(dx, dz) - 0.02f, dz);
-                    mesh.AddStem(root, flowers, random);
+                    float dx = x + Range(random, -0.51f, 0.51f);
+                    float dz = z + Range(random, -0.41f, 0.41f);
+                    float height = FordLandscape.Height(dx, dz);
+                    if (height <= FordLandscape.WaterElevation + 0.061f) continue;
+                    var root = new Vector3(dx, height - 0.012f, dz);
+                    patch.AddTuft(root, size, cover, random);
+                    if (cover > 0.38f && random.NextDouble() < 0.11f)
+                        patch.AddWildflowers(root, size, random);
                 }
             }
+
             var brushClusters = new[]
             {
-                (-5.2f, -10.7f, 0.93f, true), (-2.6f, -12.15f, 0.96f, true), (-0.9f, -16.8f, 1.14f, false),
+                (-6.45f, -11.9f, 1.15f, true), (-5.2f, -10.7f, 0.93f, true), (-2.6f, -12.15f, 0.96f, true),
+                (-0.9f, -16.8f, 1.14f, true), (2.53f, -12.7f, 1.22f, true), (4.37f, -9.60f, 1.04f, true),
                 (3.9f, -20.85f, 1.34f, true), (6.0f, -19.84f, 1.26f, true), (7.4f, -11.45f, 1.20f, false),
                 (8.9f, -10.66f, 0.98f, true), (11.02f, -10.70f, 1.38f, true), (12.4f, -9.8f, 0.96f, false),
                 (-9.4f, 10.8f, 1.0f, true), (-7.0f, 8.71f, 0.94f, true), (-5.41f, 10.2f, 0.95f, false),
-                (-2.72f, 9.2f, 0.92f, true), (0.2f, 15.65f, 1.20f, false), (2.55f, 13.33f, 1.24f, true),
+                (-2.72f, 9.2f, 0.92f, true), (-2.21f, 7.6f, 1.05f, true), (0.2f, 15.65f, 1.20f, false),
+                (2.55f, 13.33f, 1.24f, true), (3.43f, 7.92f, 1.18f, true),
                 (5.9f, 11.1f, 0.96f, false), (7.9f, 11.6f, 1.29f, true), (9.2f, 10.4f, 0.99f, true),
                 (-13.3f, 6.8f, 0.83f, false), (-10.8f, -10.9f, 1.30f, true)
             };
             foreach (var (x, z, spread, flowers) in brushClusters)
             {
-                for (int plant = 0; plant < 17; plant++)
+                for (int plant = 0; plant < 24; plant++)
                 {
                     float dx = x + Range(random, -spread, spread);
-                    float dz = z + Range(random, -spread * 0.65f, spread * 0.65f);
+                    float dz = z + Range(random, -spread * 0.72f, spread * 0.72f);
                     float height = FordLandscape.Height(dx, dz);
-                    if (height < FordLandscape.WaterElevation + 0.045f) continue;
-                    mesh.AddBrush(new Vector3(dx, height, dz), flowers, random);
+                    if (height < FordLandscape.WaterElevation + 0.062f || FordLandscape.TrackDistance(dx, dz) < 1.32f) continue;
+                    int bank = dz < RiverBattlefield.CenterlineOffsetAt(dx) ? 0 : 1;
+                    int band = Mathf.Clamp(Mathf.FloorToInt((dx + 36f) / 9f), 0, bands - 1);
+                    var patch = bankMeshes[bank, band] ??= new ScrubMesh();
+                    var root = new Vector3(dx, height, dz);
+                    patch.AddBrush(root, flowers, random);
+                    if (flowers && random.NextDouble() < 0.48f) patch.AddWildflowers(root, 1f, random);
                 }
             }
-            AddRenderer(parent, FordArtAssets.SaveMesh(mesh.Create()), FordArtAssets.Foliage(false), "Dry_Grass_and_Yellow_Wildflowers");
+            Material material = FordArtAssets.Foliage(false);
+            for (int bank = 0; bank < bankMeshes.GetLength(0); bank++)
+            for (int band = 0; band < bands; band++)
+            {
+                if (bankMeshes[bank, band] == null) continue;
+                string section = (bank == 0 ? "South_" : "North_") + (band + 1).ToString("00");
+                string assetName = bank == 0 && band == 3 ? "Ford_Bank_Scrub" : "Ford_Bank_Scrub_" + section;
+                Mesh patch = FordArtAssets.SaveMesh(bankMeshes[bank, band].Create(assetName));
+                MeshRenderer renderer = AddRenderer(parent, patch, material, "Bank_Scrub_" + section);
+                if (band < 2 || band > 5) renderer.shadowCastingMode = ShadowCastingMode.Off;
+            }
         }
 
-        private static void AddRenderer(Transform parent, Mesh mesh, Material material, string name)
+        private static MeshRenderer AddRenderer(Transform parent, Mesh mesh, Material material, string name)
         {
             var instance = new GameObject(name);
             instance.transform.SetParent(parent, false);
             instance.AddComponent<MeshFilter>().sharedMesh = mesh;
-            instance.AddComponent<MeshRenderer>().sharedMaterial = material;
+            var renderer = instance.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
             instance.isStatic = true;
+            return renderer;
         }
 
         private static float Range(Random random, float min, float max) => min + (float)random.NextDouble() * (max - min);
@@ -335,14 +433,54 @@ namespace AgeOfConflicts
             private readonly List<Color> colors = new List<Color>();
             private readonly List<Vector2> uv = new List<Vector2>();
             private readonly List<int> triangles = new List<int>();
-            private readonly Color dry = FordArtAssets.Hex("8D792F").linear;
-            private readonly Color green = FordArtAssets.Hex("626A32").linear;
-            private readonly Color yellow = FordArtAssets.Hex("E8AB2C").linear;
+            private readonly Color dry = FordArtAssets.Hex("B7A168").linear;
+            private readonly Color green = FordArtAssets.Hex("696F39").linear;
+            private readonly Color yellow = FordArtAssets.Hex("EDBA4A").linear;
+            private readonly Color ochre = FordArtAssets.Hex("A67029").linear;
+            private readonly Color butter = FordArtAssets.Hex("DDC494").linear;
+
+            internal void AddTuft(Vector3 root, float size, float cover, Random random)
+            {
+                float height = Range(random, 0.11f, 0.25f) * size;
+                float yaw = Range(random, 0f, Mathf.PI * 2f);
+                int blades = random.Next(5, 10);
+                for (int i = 0; i < blades; i++)
+                {
+                    float angle = yaw + i * 2.39996f + Range(random, -0.28f, 0.28f);
+                    var outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                    var across = new Vector3(-outward.z, 0f, outward.x);
+                    float length = height * Range(random, 0.62f, 1.29f);
+                    float lean = length * Range(random, 0.55f, 1.95f);
+                    Vector3 foot = root + outward * Range(random, 0.011f, 0.044f);
+                    Vector3 arc = foot + outward * (lean * 0.41f) + Vector3.up * length * 0.65f;
+                    Vector3 tip = foot + outward * lean + Vector3.up * length * Range(random, 0.66f, 1.07f);
+                    Color tint = Color.Lerp(dry, green, Range(random, 0.05f, 0.67f) * (0.53f + cover * 0.68f));
+                    Blade(foot, arc, tip, across * Range(random, 0.011f, 0.028f) * size, tint);
+                }
+            }
+
+            internal void AddWildflowers(Vector3 root, float size, Random random)
+            {
+                int heads = random.Next(2, 5);
+                Color petal = random.NextDouble() < 0.13f ? butter : yellow;
+                for (int i = 0; i < heads; i++)
+                {
+                    float angle = Range(random, 0f, Mathf.PI * 2f);
+                    var outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                    var across = new Vector3(-outward.z, 0f, outward.x);
+                    Vector3 tip = root + (outward * Range(random, 0.06f, 0.16f) + Vector3.up * Range(random, 0.15f, 0.29f)) * size;
+                    Vector3 bend = Vector3.Lerp(root, tip, 0.48f) + Vector3.up * 0.014f;
+                    Blade(root, bend, tip, across * 0.0065f, green);
+                    Leaf(bend, bend + (outward + across * 0.46f + Vector3.up * 0.49f) * (0.072f * size),
+                        across * 0.012f, green);
+                    Flower(tip, Range(random, 0.022f, 0.048f) * size, angle, petal, random);
+                }
+            }
 
             internal void AddBrush(Vector3 root, bool flowering, Random random)
             {
-                float height = Range(random, 0.19f, 0.41f);
-                int shoots = random.Next(5, 10);
+                float height = Range(random, 0.17f, 0.36f);
+                int shoots = random.Next(5, 8);
                 for (int i = 0; i < shoots; i++)
                 {
                     float yaw = Range(random, 0, Mathf.PI * 2f);
@@ -350,17 +488,18 @@ namespace AgeOfConflicts
                     var across = new Vector3(-outward.z, 0, outward.x);
                     Vector3 tip = root + outward * (height * Range(random, 0.45f, 1.2f))
                         + Vector3.up * (height * Range(random, 0.73f, 1.12f));
-                    for (int leaf = 0; leaf < 5; leaf++)
+                    Blade(root, Vector3.Lerp(root, tip, 0.54f), tip, across * 0.006f, green);
+                    for (int leaf = 0; leaf < 4; leaf++)
                     {
                         Vector3 stem = Vector3.Lerp(root, tip, 0.32f + leaf * 0.145f);
                         float sign = leaf % 2 == 0 ? -1 : 1;
-                        Vector3 end = stem + (outward * 0.46f + across * sign * 0.72f + Vector3.up * 0.62f)
+                        Vector3 end = stem + (outward * 0.63f + across * sign * 0.80f + Vector3.up * 0.46f)
                             * (height * Range(random, 0.18f, 0.38f));
                         Color tint = Color.Lerp(green, dry, Range(random, 0, 0.80f)) * Range(random, 0.78f, 1.36f);
                         Leaf(stem, end, across * (height * 0.071f), tint);
                     }
-                    if (flowering && random.NextDouble() > 0.19)
-                        Flower(tip, Range(random, 0.023f, 0.052f), yaw, random);
+                    if (flowering && random.NextDouble() > 0.39)
+                        Flower(tip, Range(random, 0.021f, 0.044f), yaw, yellow, random);
                 }
             }
 
@@ -372,40 +511,45 @@ namespace AgeOfConflicts
                 Add(middle - across, color, 0.75f);
                 Add(end, color * 1.07f, 1f);
                 Add(middle + across, color * 0.76f, 0.75f);
-                triangles.AddRange(new[] { i, i + 1, i + 2, i, i + 2, i + 3 });
+                Triangle(i, i + 1, i + 2);
+                Triangle(i, i + 2, i + 3);
             }
 
-            internal void AddStem(Vector3 root, bool flowers, Random random)
+            private void Blade(Vector3 root, Vector3 arc, Vector3 tip, Vector3 across, Color color)
             {
-                float angle = Range(random, 0, Mathf.PI * 2);
-                float length = Range(random, 0.11f, flowers ? 0.41f : 0.34f);
-                var direction = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-                var right = new Vector3(-direction.z, 0f, direction.x) * Range(random, 0.016f, 0.047f);
-                Vector3 tip = root + direction * length * Range(random, 0.45f, 1.0f) + Vector3.up * length;
-                Vector3 middle = Vector3.Lerp(root, tip, 0.48f) + Vector3.up * 0.05f;
-                Color color = Color.Lerp(green, dry, Range(random, 0.07f, 0.96f)) * 1.13f;
                 int start = vertices.Count;
-                Add(root - right * 0.65f, color * 0.40f, 0);
-                Add(root + right * 0.65f, color * 0.40f, 0);
-                Add(middle - right, color * 0.86f, 0.5f);
-                Add(middle + right, color * 0.86f, 0.5f);
-                Add(tip, color * 1.10f, 1.0f);
-                triangles.AddRange(new[] { start, start + 2, start + 1, start + 1, start + 2, start + 3, start + 2, start + 4, start + 3 });
-                if (!flowers || length < 0.19f) return;
-                Flower(tip + Vector3.up * 0.020f, Range(random, 0.025f, 0.061f), angle, random);
+                Add(root - across * 0.64f, color * 0.43f, 0f);
+                Add(root + across * 0.64f, color * 0.43f, 0f);
+                Add(arc - across, color * 0.83f, 0.60f);
+                Add(arc + across, color * 0.94f, 0.60f);
+                Add(tip, Color.Lerp(color, dry, 0.38f) * 1.14f, 1f);
+                Triangle(start, start + 2, start + 1);
+                Triangle(start + 1, start + 2, start + 3);
+                Triangle(start + 2, start + 4, start + 3);
             }
 
-            private void Flower(Vector3 disk, float radius, float angle, Random random)
+            private void Flower(Vector3 disk, float radius, float angle, Color color, Random random)
             {
-                int start = vertices.Count;
-                Add(disk, yellow * 0.62f, 1.0f);
-                for (int petal = 0; petal < 6; petal++)
+                int center = vertices.Count;
+                Add(disk, ochre, 1.0f);
+                for (int petal = 0; petal < 5; petal++)
                 {
-                    float yaw = petal * Mathf.PI / 3f + angle;
-                    var offset = new Vector3(Mathf.Cos(yaw), 0.25f * Mathf.Sin(yaw), Mathf.Sin(yaw));
-                    Add(disk + offset * (radius * Range(random, 0.73f, 1.17f)), yellow * Range(random, 0.78f, 1.11f), 1.0f);
-                    triangles.AddRange(new[] { start, start + 1 + (petal + 1) % 6, start + 1 + petal });
+                    float yaw = petal * Mathf.PI * 0.4f + angle;
+                    var outward = new Vector3(Mathf.Cos(yaw), Range(random, -0.23f, 0.40f), Mathf.Sin(yaw));
+                    var across = new Vector3(-outward.z, 0f, outward.x) * (radius * 0.33f);
+                    Vector3 edge = disk + outward * (radius * Range(random, 0.72f, 1.17f));
+                    int start = vertices.Count;
+                    Add(edge - across, color * 0.92f, 1f);
+                    Add(edge + across, color * 1.13f, 1f);
+                    Triangle(center, start + 1, start);
                 }
+            }
+
+            private void Triangle(int a, int b, int c)
+            {
+                triangles.Add(a);
+                triangles.Add(b);
+                triangles.Add(c);
             }
 
             private void Add(Vector3 position, Color color, float tip)
@@ -415,9 +559,10 @@ namespace AgeOfConflicts
                 uv.Add(new Vector2(0.5f, tip));
             }
 
-            internal Mesh Create()
+            internal Mesh Create(string name)
             {
-                var mesh = new Mesh { name = "Ford_Bank_Scrub", indexFormat = IndexFormat.UInt32 };
+                var mesh = new Mesh { name = name };
+                if (vertices.Count > ushort.MaxValue) mesh.indexFormat = IndexFormat.UInt32;
                 mesh.SetVertices(vertices);
                 mesh.SetColors(colors);
                 mesh.SetUVs(0, uv);

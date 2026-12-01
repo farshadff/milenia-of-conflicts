@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -64,10 +64,10 @@ namespace AgeOfConflicts
             Transform far = new GameObject("Roman_Force").transform;
             Color teal = new Color(0.10f, 0.85f, 0.72f);
             Color red = new Color(1f, 0.48f, 0.28f);
-            AddSoldier(sasanian, near, "Ardashir", 1.15f, -14.06f, 88f, ring, teal, 0.2f, 5.4f, -1.02f);
-            AddSoldier(sasanian, near, "Mihrak", 4.41f, -14.05f, 85f, ring, teal, 2.4f, 6.3f, -0.34f);
-            AddSoldier(roman, far, "Marcellus", 1.61f, 8.82f, 153f, ring, red, 1.2f, 5.9f, 0.34f);
-            AddSoldier(roman, far, "Cassian", 3.59f, 9.70f, 161f, ring, red, 3.7f, 6.8f, 1.02f);
+            AddSoldier(sasanian, near, "Ardashir", 1.15f, -14.06f, 41f, 1.14f, ring, teal, 0.2f, 5.4f, -1.02f);
+            AddSoldier(sasanian, near, "Mihrak", 4.41f, -14.05f, 43f, 1.14f, ring, teal, 2.4f, 6.3f, -0.34f);
+            AddSoldier(roman, far, "Marcellus", 1.61f, 8.82f, 149f, 1.08f, ring, red, 1.2f, 5.9f, 0.34f);
+            AddSoldier(roman, far, "Cassian", 3.59f, 9.70f, 156f, 1.08f, ring, red, 3.7f, 6.8f, 1.02f);
 
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException("Could not save " + ScenePath);
@@ -171,15 +171,16 @@ namespace AgeOfConflicts
         }
 
         private static void AddSoldier(GameObject model, Transform force, string name, float x, float z,
-            float yaw, Material ring, Color factionColor, float phase, float period, float fordLane)
+            float yaw, float scale, Material ring, Color factionColor, float phase, float period, float fordLane)
         {
             GameObject unit = PrefabUtility.InstantiatePrefab(model, SceneManager.GetActiveScene()) as GameObject;
             if (unit == null) throw new InvalidOperationException("Could not instantiate " + model.name);
             unit.name = name;
             unit.transform.SetParent(force, false);
             unit.transform.SetPositionAndRotation(new Vector3(x, FordLandscape.Height(x, z), z), Quaternion.Euler(0f, yaw, 0f));
-            unit.transform.localScale = Vector3.one * 1.08f;
+            unit.transform.localScale = Vector3.one * scale;
             FordArtAssets.PrepareUniform(unit);
+            FordArtAssets.PrepareSoldierMotion(unit);
             DesertSoldier soldier = unit.AddComponent<DesertSoldier>();
             soldier.fordLane = fordLane;
             if (unit.GetComponentInChildren<SkinnedMeshRenderer>() != null) soldier.modelForwardOffset = 0f;

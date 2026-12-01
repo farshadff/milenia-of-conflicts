@@ -60,6 +60,7 @@ namespace AgeOfConflicts
             instance.transform.rotation = Quaternion.Euler(0f, x < 0f ? 167f : 189f, 0f);
             instance.transform.localScale = Vector3.one;
             FordArtAssets.PrepareUniform(instance);
+            FordArtAssets.PrepareSoldierMotion(instance);
             var idle = instance.AddComponent<CharacterWorkshopIdle>();
             idle.phase = phase;
             idle.period = period;

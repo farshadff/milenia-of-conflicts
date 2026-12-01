@@ -1,0 +1,6 @@
+Unity 6000.6.6f1
+Intel(R) UHD Graphics / Direct3D11
+1920 x 1080 offscreen, Ultra quality, 2x MSAA
+80 synchronized renders, p50 22.3 ms, p95 25.1 ms
+Each measurement renders the main camera and synchronizes with a one-pixel GPU readback.
+The profile samples gameplay with movement orders in progress. Presentation timing, frame pacing and final performance tiers are still open.

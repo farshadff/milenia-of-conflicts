@@ -11,6 +11,7 @@ from mathutils import Matrix, Vector
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ford_head import add_head
+from ford_motion import FPS, ease, make_actions
 
 
 WORKSPACE = Path(__file__).resolve().parents[2]
@@ -42,6 +43,9 @@ class Soldier:
             "Hips": ((0, 0, 0.89), (0, 0, 1.09), None),
             "Chest": ((0, 0, 1.09), (0, -0.01, 1.49), "Hips"),
             "Head": ((0, -0.012, 1.49), (0, -0.024, 1.76), "Chest"),
+            "CloakFold": ((0, 0.116, 1.43), (-0.034, 0.177, 1.02), "Chest"),
+            "CloakHem": ((-0.034, 0.177, 1.02), (-0.069, 0.266, 0.61), "CloakFold"),
+            "Crest": ((0, 0.014, 1.812), (0, 0.040, 2.000), "Head"),
         }
 
     def finish(self, obj, name, bone, surface, smooth=False):
@@ -148,6 +152,10 @@ class Soldier:
         ], sides=36, fold=0.089)
         if self.teal:
             self.tunic_motifs()
+        else:
+            self.loft("Woven bronze hem", "Hips", "brocade", [
+                (0, 0.016, 0.775, 0.242, 0.155), (0, 0.015, 0.787, 0.243, 0.154)
+            ], sides=36, fold=0.089)
         self.loft("Tapered chest", "Chest", self.dark, [
             (0, 0.0, 1.02, 0.167, 0.127), (0, -0.004, 1.16, 0.174, 0.132),
             (0, -0.005, 1.34, 0.218, 0.147), (0, -0.006, 1.46, 0.213, 0.143),
@@ -156,8 +164,8 @@ class Soldier:
         self.loft("Waist belt", "Hips", "leather", [(0, 0, 1.035, 0.185, 0.150), (0, 0, 1.100, 0.187, 0.151)])
         self.ellipsoid("Belt medallion", "Hips", "gold", (0, -0.156, 1.068), (0.039, 0.018, 0.031))
 
-        # These overlapping plates keep the armor silhouette readable at the strategy camera.
-        for row in range(8):
+        rng = random.Random(631 if self.teal else 826)
+        for row in range(0 if self.teal else 3, 8):
             z = 0.882 + row * 0.072
             bone = "Hips" if row < 3 else "Chest"
             nx = (0.228, 0.222, 0.210, 0.204, 0.196, 0.210, 0.227, 0.232)[row]
@@ -169,15 +177,14 @@ class Soldier:
                 side = Vector((-math.sin(ang), math.cos(ang), 0))
                 out = Vector((math.cos(ang), math.sin(ang), 0))
                 tangent = math.hypot(math.sin(ang) * nx, math.cos(ang) * ny)
-                width = tangent * math.pi / count * 1.04
-                shape = [(-0.80, -0.50), (0.75, -0.50), (1, -0.32), (0.93, 0.46),
-                         (-0.95, 0.50), (-1, -0.29)]
-                vertices = [center + side * (s * width) + Vector((0, 0, w * 0.088))
-                            + out * (0.010 + w * -0.009) for s, w in shape]
-                self.mesh("Overlapping armor plate", bone, "steel", vertices, [tuple(range(6))])
+                width = tangent * math.pi / count * rng.uniform(0.94, 1.05)
+                surface = rng.choice(("lamellar", "lamellar", "steel", "bronze")) if self.teal else "steel"
+                self.armor_plate("Overlapping armor plate", bone, surface, center, side, out, width, 0.078)
                 if math.sin(ang) < 0.26 and (i + row) % 2 == 0:
-                    self.ellipsoid("Armor rivet", bone, "bronze", center + out * 0.021 + Vector((0, 0, -0.021)),
-                                   (0.007, 0.006, 0.006), 6, 4)
+                    self.ellipsoid("Armor rivet", bone, "bronze", center + out * 0.022 + Vector((0, 0, -0.022)),
+                                   (0.006, 0.005, 0.005), 7, 5)
+        if not self.teal:
+            self.roman_harness()
 
         vertices = []
         faces = []
@@ -187,20 +194,57 @@ class Soldier:
             for i in range(n):
                 u = i / (n - 1) * 2 - 1
                 width = 0.176 + t ** 0.7 * 0.152
-                fold = math.sin(u * 20 + t * 1.1) * (0.016 + t * 0.022)
-                vertices.append((u * width - 0.062 * t, 0.098 + t * 0.17 + fold - u * u * 0.045,
-                                 1.47 - t * (0.733 + 0.092 * u) + fold * 0.82))
+                fold = math.sin(u * 18 + t * 2.8) * (0.011 + t * 0.024)
+                fold += math.sin(u * 9.1 - t * 1.8) * (0.014 + t * 0.016)
+                sag = 0.042 * (1 - u * u) * math.sin(t * math.pi)
+                vertices.append((u * width - 0.069 * t, 0.102 + t * 0.164 + fold - u * u * 0.042,
+                                 1.47 - t * (0.894 + 0.087 * u) + fold * 0.78 - sag))
                 if row and i:
                     a = row * n + i
                     faces.extend([(a, a - n, a - n - 1, a - 1), (a - 1, a - n - 1, a - n, a)])
-        self.mesh("Draped cloak", "Chest", self.cloth, vertices, faces, True)
+        self.mesh("Draped cloak", "CloakFold", self.cloth, vertices, faces, True)
         hem = vertices[-n:]
-        self.tube("Woven cloak hem", "Chest", "gold" if self.teal else "dark_red", hem, [0.007] * len(hem), 5)
+        self.tube("Woven cloak hem", "CloakFold", "gold" if self.teal else "dark_red", hem, [0.007] * len(hem), 5)
         self.loft("Folds around shoulders", "Chest", self.cloth, [
             (0, 0.006, 1.399, 0.251, 0.159), (0, -0.007, 1.44, 0.232, 0.164),
             (0, -0.001, 1.503, 0.151, 0.116), (0, -0.004, 1.522, 0.093, 0.082)
         ], sides=30, fold=0.085)
         self.ellipsoid("Mantle clasp", "Chest", "gold", (-0.105, -0.138, 1.438), (0.034, 0.020, 0.032))
+
+    def armor_plate(self, name, bone, surface, center, side, outward, half_width, height):
+        outline = ((-0.65, -0.50), (0.68, -0.50), (1, -0.34), (0.91, 0.46),
+                   (-0.91, 0.50), (-1, -0.32))
+        vertices = []
+        for inset, depth in ((1.0, 0.003), (0.82, 0.014)):
+            for x, z in outline:
+                vertices.append(center + side * (x * half_width * inset) + Vector((0, 0, z * height * inset))
+                                + outward * (depth - z * 0.007))
+        faces = [(i, (i + 1) % 6, (i + 1) % 6 + 6, i + 6) for i in range(6)]
+        faces.append(tuple(range(6, 12)))
+        self.mesh(name, bone, surface, vertices, faces)
+
+    def roman_harness(self):
+        for index in range(17):
+            angle = index * TAU / 17
+            outward = Vector((math.cos(angle), math.sin(angle), 0))
+            tangent = Vector((-outward.y, outward.x, 0))
+            reach = 0.142 + abs(outward.x) * 0.076
+            top = Vector((outward.x * 0.183, outward.y * 0.144, 1.077))
+            tip = outward * reach + Vector((0, 0, 0.815 + 0.036 * math.sin(index * 2.8)))
+            mid = top.lerp(tip, 0.46) + outward * 0.011
+            strips = [(point - tangent * width, point + tangent * width)
+                      for point, width in ((top, 0.024), (mid, 0.026), (tip, 0.019))]
+            surface = "strap" if index % 4 == 1 else "leather"
+            self.mesh("Decorated leather waist strip", "Hips", surface,
+                      [vertex for edge in strips for vertex in edge], [(0, 2, 3, 1), (2, 4, 5, 3)])
+            for height in (0.22, 0.80):
+                position = top.lerp(tip, height) + outward * 0.012
+                self.ellipsoid("Skirt brass fastening", "Hips", "bronze", position, (0.012, 0.012, 0.013), 8, 6)
+        belt = [(-0.128, -0.153, 1.429), (-0.084, -0.164, 1.359), (-0.011, -0.172, 1.278),
+                (0.069, -0.164, 1.203), (0.137, -0.151, 1.103)]
+        vertices = [(x + sign * 0.015, y - 0.014, z + sign * 0.012) for x, y, z in belt for sign in (-1, 1)]
+        self.mesh("Chest shoulder belt", "Chest", "strap", vertices, [(i, i + 2, i + 3, i + 1) for i in (0, 2, 4, 6)])
+        self.ellipsoid("Crossbelt clasp", "Chest", "bronze", (-0.008, -0.198, 1.278), (0.023, 0.012, 0.021))
 
     def head(self):
         add_head(self)
@@ -219,7 +263,7 @@ class Soldier:
         for i in range(13 if self.teal else 9):
             x = (i - (6 if self.teal else 4)) * (0.0054 if self.teal else 0.004)
             h = (0.20 if self.teal else 0.092) - abs(x) * 0.95 + self.rng.uniform(-0.013, 0.013)
-            self.tube("Swept plume strand", "Head", self.cloth,
+            self.tube("Swept plume strand", "Crest", self.cloth,
                       [(x * 0.54, -0.015, 1.815), (x, -0.020, 1.815 + h * 0.74),
                        (x * 1.23, 0.043, 1.815 + h), (x * 1.12, 0.127, 1.80 + h * 0.50),
                        (x * 0.91, 0.16, 1.779 + h * 0.24)],
@@ -250,7 +294,8 @@ class Soldier:
             upper, lower = prefix + "Arm", prefix + "Forearm"
             shoulder = (side * 0.208, -0.005, 1.387)
             elbow = (side * 0.287, 0.004, 1.180)
-            palm = (side * (0.275 if side < 0 else 0.351), -0.165 if side < 0 else -0.188, 1.073)
+            palm_x = (0.310 if self.teal else 0.282) if side < 0 else 0.351
+            palm = (side * palm_x, -0.165 if side < 0 else -0.188, 1.073)
             self.bones[upper] = (shoulder, elbow, "Chest")
             self.bones[lower] = (elbow, palm, upper)
             self.tube("Tunic sleeve", upper, self.cloth, [shoulder, Vector(shoulder).lerp(Vector(elbow), 0.56), elbow],
@@ -286,13 +331,19 @@ class Soldier:
         ], [0.012, 0.011, 0.009, 0.0065], sides=12)
 
     def shield(self):
-        cx, cy, cz = -0.258, -0.256, 1.047
-        rx, rz = (0.281, 0.281) if self.teal else (0.235, 0.411)
+        cx, cy, cz = (-0.298, -0.270, 1.047) if self.teal else (-0.276, -0.258, 1.047)
+        rx, rz = (0.321, 0.321) if self.teal else (0.284, 0.440)
         bone = "LForearm"
+        carry_angle = math.radians(-54 if self.teal else -23)
+        cosine, sine = math.cos(carry_angle), math.sin(carry_angle)
+        outward = Vector((sine, -cosine, 0))
 
         def face(x, z, extra=0):
             curvature = max(0, 1 - x * x - z * z)
-            return (cx + x * rx, cy - 0.063 * curvature - extra + x * 0.042, cz + z * rz)
+            offset = 0.063 * curvature + extra
+            return Vector((cx + x * rx * cosine + offset * sine,
+                           cy + x * rx * sine - offset * cosine,
+                           cz + z * rz))
 
         points = [face(0, 0)]
         faces = []
@@ -306,14 +357,27 @@ class Soldier:
                 a = 1 + row * 44 + i
                 b = 1 + row * 44 + (i + 1) % 44
                 faces.append((a, a + 44, b + 44, b))
-        back = [(x, y + 0.024, z) for x, y, z in points]
+        back = [point - outward * 0.026 for point in points]
         self.mesh("Curved shield face", bone, self.dark, points, faces, True)
         self.mesh("Leather shield backing", bone, "leather", back,
                   [tuple(reversed(face_indices)) for face_indices in faces], True)
         rim = [face(math.cos(i * TAU / 44), math.sin(i * TAU / 44)) for i in range(45)]
-        self.tube("Burnished shield rim", bone, "bronze", rim, [0.012] * len(rim), 7)
-        self.ellipsoid("Raised shield boss", bone, "gold" if self.teal else "bright_steel", face(0, 0, 0.018),
-                       (0.055, 0.039, 0.054), 24, 11)
+        self.tube("Burnished shield rim", bone, "bronze", rim, [0.014] * len(rim), 8)
+        boss_rim = [face(math.cos(i * TAU / 24) * (0.24 if self.teal else 0.30),
+                         math.sin(i * TAU / 24) * (0.24 if self.teal else 0.19), 0.010)
+                    for i in range(25)]
+        self.tube("Riveted shield boss collar", bone, "bronze", boss_rim, [0.008] * len(boss_rim), 7)
+        boss = self.ellipsoid("Raised shield boss", bone, "gold" if self.teal else "bright_steel",
+                              face(0, 0, 0.018), (0.057, 0.039, 0.056), 24, 11)
+        boss.rotation_euler.z = carry_angle
+        grip = Vector(self.bones[bone][1])
+        self.tube("Rolled leather shield grip", bone, "strap",
+                  [face(0, -0.41, -0.035), grip - Vector((0, 0, 0.064)),
+                   grip + Vector((0, 0, 0.064)), face(0, 0.43, -0.035)],
+                  [0.014, 0.019, 0.019, 0.014], 10)
+        for z in (-0.32, 0.36):
+            support = [face(x, z, -0.038) for x in (-0.68, -0.35, 0, 0.35, 0.68)]
+            self.tube("Reinforced shield planking", bone, "strap", support, [0.014] * len(support), 8)
         for i in range(16 if self.teal else 12):
             a = i * TAU / (16 if self.teal else 12)
             r = 0.88
@@ -325,6 +389,15 @@ class Soldier:
                      face(math.cos(a - 0.14) * 0.23, math.sin(a - 0.14) * 0.23, 0.009)]
                 self.mesh("Sunburst inlay", bone, "gold", v, [(0, 1, 2), (2, 1, 0)])
         if not self.teal:
+            emblem = (
+                ((0, 0.27), (0, 0.79)),
+                ((0, 0.79), (0.18, 0.76), (0.24, 0.67), (0.17, 0.61), (0.01, 0.59)),
+                ((-0.20, 0.49), (0.19, 0.28)),
+                ((0.21, 0.49), (-0.20, 0.28)),
+            )
+            for stroke in emblem:
+                raised = [face(x, z, 0.008) for x, z in stroke]
+                self.tube("Gilded Roman shield emblem", bone, "gold", raised, [0.0058] * len(raised), 6)
             for side in (-1, 1):
                 line = [face(side * (0.24 + 0.34 * math.sin(i * math.pi / 15)), (i - 7.5) / 10, 0.006)
                         for i in range(16)]
@@ -340,9 +413,9 @@ class Soldier:
         bone = "RForearm"
         axis = self.weapon_axis()
         if self.teal:
-            self.tube("Ash spear shaft", bone, "strap", [grip - axis * 0.99, grip + axis * 0.97], [0.013, 0.011], 12)
-            self.tube("Bronze spear collar", bone, "bronze", [grip + axis * 0.89, grip + axis * 1.008], [0.020, 0.015], 14)
-            start, end, width = grip + axis * 0.97, grip + axis * 1.28, 0.043
+            self.tube("Ash spear shaft", bone, "strap", [grip - axis * 0.99, grip + axis * 1.18], [0.013, 0.011], 12)
+            self.tube("Bronze spear collar", bone, "bronze", [grip + axis * 1.09, grip + axis * 1.209], [0.020, 0.015], 14)
+            start, end, width = grip + axis * 1.17, grip + axis * 1.52, 0.046
         else:
             self.tube("Sword grip", bone, "leather", [grip - axis * 0.115, grip + axis * 0.055], [0.021, 0.021], 12)
             self.ellipsoid("Bronze sword guard", bone, "bronze", grip + axis * 0.06, (0.060, 0.022, 0.026))
@@ -379,8 +452,19 @@ class Soldier:
         bpy.ops.object.mode_set(mode="OBJECT")
         bpy.ops.object.select_all(action="DESELECT")
         for obj, bone in self.parts:
-            weights = obj.vertex_groups.new(name=bone)
-            weights.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+            if bone == "CloakFold":
+                anchor = obj.vertex_groups.new(name="Chest")
+                fold = obj.vertex_groups.new(name="CloakFold")
+                hem = obj.vertex_groups.new(name="CloakHem")
+                for vertex in obj.data.vertices:
+                    drape = ease((1.45 - vertex.co.z) / 0.49)
+                    tip = ease((1.12 - vertex.co.z) / 0.44) * drape
+                    for group, weight in ((anchor, 1.0 - drape), (fold, drape - tip), (hem, tip)):
+                        if weight > 0.0:
+                            group.add([vertex.index], weight, "REPLACE")
+            else:
+                weights = obj.vertex_groups.new(name=bone)
+                weights.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
             obj.select_set(True)
         bpy.context.view_layer.objects.active = self.parts[0][0]
         bpy.ops.object.join()
@@ -412,6 +496,7 @@ class Soldier:
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.scene.unit_settings.system = "METRIC"
+    bpy.context.scene.render.fps = FPS
     bpy.context.preferences.filepaths.save_version = 0
     palette = {
         "teal": material("Ford Teal Cloth", (0.021, 0.16, 0.145), roughness=0.83),
@@ -422,6 +507,7 @@ def main():
         "bright_steel": material("Ford Polished Iron", (0.36, 0.40, 0.40), metallic=0.62, roughness=0.32),
         "bronze": material("Ford Weathered Bronze", (0.45, 0.248, 0.078), metallic=0.54, roughness=0.45),
         "gold": material("Ford Gold Trim", (0.74, 0.45, 0.121), metallic=0.54, roughness=0.38),
+        "lamellar": material("Ford Lamellar Brass", (0.30, 0.18, 0.086), metallic=0.45, roughness=0.53),
         "brocade": material("Ford Brocade", (0.62, 0.36, 0.052), roughness=0.76),
         "leather": material("Ford Brown Leather", (0.133, 0.064, 0.026), roughness=0.68),
         "strap": material("Ford Leather and Ash", (0.26, 0.135, 0.073), roughness=0.60),
@@ -436,6 +522,8 @@ def main():
     OUTPUT.mkdir(parents=True, exist_ok=True)
     for name, teal in (("FordSasanian", True), ("FordRoman", False)):
         rig, mesh = Soldier(name, teal, palette).assemble()
+        bpy.context.scene.frame_end = make_actions(rig, teal) - 8
+        bpy.context.scene.frame_set(1)
         bpy.ops.object.select_all(action="DESELECT")
         rig.select_set(True)
         mesh.select_set(True)
@@ -443,7 +531,8 @@ def main():
         bpy.ops.export_scene.fbx(filepath=str(OUTPUT / (name + ".fbx")), use_selection=True,
                                  object_types={"ARMATURE", "MESH"}, apply_unit_scale=True,
                                  apply_scale_options="FBX_SCALE_UNITS", add_leaf_bones=False,
-                                 use_armature_deform_only=True, bake_anim=False, colors_type="LINEAR",
+                                 use_armature_deform_only=True, bake_anim=True, bake_anim_use_nla_strips=True,
+                                 bake_anim_use_all_actions=False, bake_anim_simplify_factor=0.0, colors_type="LINEAR",
                                  prioritize_active_color=True)
         rig.location.x = -0.85 if teal else 0.85
     bpy.ops.wm.save_as_mainfile(filepath=str(WORKSPACE / "blender" / "RiverFordSoldiers.blend"), compress=True)

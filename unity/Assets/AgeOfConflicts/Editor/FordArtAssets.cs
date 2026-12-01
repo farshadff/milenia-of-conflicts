@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
@@ -17,6 +18,8 @@ namespace AgeOfConflicts
             SetLayer(ground, "Dry", "sandy_gravel_02");
             SetLayer(ground, "Gravel", "floor_pebbles_01");
             SetLayer(ground, "Scrub", "dry_ground_rocks");
+            ground.SetTexture("_LitterColor", Texture("withered_grass", "Color"));
+            ground.SetTexture("_LitterNormal", Texture("withered_grass", "Normal"));
             ground.SetFloat("_DryScale", 0.46f);
             ground.SetFloat("_GravelScale", 0.25f);
             return ground;
@@ -33,6 +36,7 @@ namespace AgeOfConflicts
             water.SetFloat("_DepthBlend", 1.5f);
             water.SetFloat("_Smoothness", 0.71f);
             water.SetFloat("_Refraction", 0.018f);
+            water.SetTexture("_CausticPattern", FordWaterContacts.CausticPattern());
             return water;
         }
 
@@ -47,8 +51,9 @@ namespace AgeOfConflicts
 
         internal static Material Wall()
         {
-            Material wall = Surface("Ford_Wall_Masonry", "sandstone_cracks", Hex("FFF2DC"), 0f, 1.28f, Vector2.one);
-            wall.SetFloat("_Bleach", 0.42f);
+            Material wall = Surface("Ford_Wall_Masonry", "sandstone_cracks", Hex("FFF0D7"), 0f, 1.41f, Vector2.one);
+            wall.SetFloat("_Bleach", 0.51f);
+            wall.SetFloat("_AlbedoBoost", 1.22f);
             return wall;
         }
 
@@ -63,15 +68,16 @@ namespace AgeOfConflicts
 
         internal static Material Bark()
         {
-            return Surface("Ford_Olive_Bark", "bark_willow_02", Hex("EBD5BD"), 0f, 1.22f, new Vector2(1f, 1.35f));
+            return Surface("Ford_Olive_Bark", "bark_willow_02", Hex("FFF2D6"), 0f, 1.34f, new Vector2(1f, 1.21f));
         }
 
         internal static Material Foliage(bool tree)
         {
             Material foliage = Material(tree ? "Ford_Olive_Leaves" : "Ford_Scrub", "AgeOfConflicts/FordFoliage");
-            foliage.SetColor("_Color", tree ? Hex("BEBC79") : Color.white);
+            foliage.SetColor("_Color", tree ? Hex("F7EDC4") : Color.white);
             foliage.SetFloat("_Wind", tree ? 0.045f : 0.034f);
-            foliage.SetFloat("_Translucency", tree ? 0.066f : 0.09f);
+            foliage.SetFloat("_Translucency", tree ? 0.045f : 0.07f);
+            foliage.SetFloat("_CanopyDetail", tree ? 1f : 0f);
             return foliage;
         }
 
@@ -107,6 +113,7 @@ namespace AgeOfConflicts
                         "Ford Polished Iron" => ("A9B3BC", 0.62f, 0.58f, 0f),
                         "Ford Weathered Bronze" => ("B37C3C", 0.52f, 0.43f, 0f),
                         "Ford Gold Trim" => ("E6AD43", 0.46f, 0.53f, 0f),
+                        "Ford Lamellar Brass" => ("987447", 0.46f, 0.40f, 0f),
                         "Ford Brocade" => ("DFAE53", 0.08f, 0.22f, 0.73f),
                         "Ford Brown Leather" => ("644327", 0f, 0.24f, 0.26f),
                         "Ford Leather and Ash" => ("8C623A", 0f, 0.26f, 0.14f),
@@ -130,6 +137,33 @@ namespace AgeOfConflicts
                 }
                 surface.sharedMaterials = materials;
             }
+        }
+
+        internal static void PrepareSoldierMotion(GameObject unit)
+        {
+            string path = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(unit);
+            AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().ToArray();
+            AnimationClip FindClip(string name) => clips.FirstOrDefault(clip =>
+                clip.name == name || clip.name.EndsWith("|" + name, StringComparison.Ordinal)
+                || clip.name.EndsWith(" " + name, StringComparison.Ordinal));
+
+            AnimationClip ready = FindClip("Ready");
+            if (ready == null) return;
+            AnimationClip walk = FindClip("Walk");
+            AnimationClip wade = FindClip("Wade");
+            AnimationClip left = FindClip("TurnLeft");
+            AnimationClip right = FindClip("TurnRight");
+            AnimationClip stop = FindClip("Stop");
+            if (walk == null || wade == null || left == null || right == null || stop == null)
+                throw new InvalidOperationException("The Blender motion export is incomplete: " + path);
+
+            if (!unit.TryGetComponent(out Animator animator))
+            {
+                animator = unit.AddComponent<Animator>();
+                animator.avatar = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Avatar>().FirstOrDefault();
+            }
+            animator.applyRootMotion = false;
+            unit.AddComponent<FordSoldierMotion>().Configure(ready, walk, wade, left, right, stop);
         }
 
         internal static GameObject Model(string name)
