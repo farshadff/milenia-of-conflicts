@@ -1,0 +1,71 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Riverbed_Terrain
+  m_Shader: {fileID: 4800000, guid: fb347ecaab8bdb34e83ef66103f99844, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _DryColor:
+        m_Texture: {fileID: 2800000, guid: 76534fdf8feb12145889074543a79f71, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DryMask:
+        m_Texture: {fileID: 2800000, guid: 5fcfc06325d87c24c9816b3ec02a48f9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DryNormal:
+        m_Texture: {fileID: 2800000, guid: aea9a22a0295db94e9acadb1a313f7d7, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GravelColor:
+        m_Texture: {fileID: 2800000, guid: 7c9591f0f7063f043b9ac240f7cef63b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GravelMask:
+        m_Texture: {fileID: 2800000, guid: 6c9927145a5f6624dad1a8d944ad4811, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GravelNormal:
+        m_Texture: {fileID: 2800000, guid: f2986597fd208ec4692f00ff8443e7bb, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ScrubColor:
+        m_Texture: {fileID: 2800000, guid: 42d77b6d59e861a4ba4bb495a8191576, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ScrubMask:
+        m_Texture: {fileID: 2800000, guid: 341a7c897d057eb4da360719707c4596, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ScrubNormal:
+        m_Texture: {fileID: 2800000, guid: 5a770356d3fb08f49871632f842fb1c2, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _DryScale: 0.46
+    - _GravelScale: 0.25
+    - _NoiseScale: 0.62
+    - _NoiseStrength: 0.045
+    m_Colors:
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

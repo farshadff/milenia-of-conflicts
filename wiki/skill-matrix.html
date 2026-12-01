@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare each soldier’s attack, defense, movement and proposed signature skill.">
+  <title>Skill Matrix · Age of Conflicts Wiki</title>
+  <link rel="stylesheet" href="assets/site.css">
+  <script defer src="assets/site.js"></script>
+</head>
+<body class="article-page">
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <span class="brand-mark" aria-hidden="true"><span></span></span>
+      <span class="brand-text">Age of Conflicts <small>Wiki</small></span>
+    </a>
+    <nav class="header-nav" aria-label="Main navigation"><a href="index.html">Overview</a><a href="battlefield.html">Battlefield</a><a href="soldiers.html">Soldiers</a><a href="terrain.html">Terrain</a><a href="skill-matrix.html" class="current-section" aria-current="page">Skill matrix</a></nav>
+    <div class="header-actions">
+      <a class="mobile-index" href="#wiki-index">Contents</a>
+      <button class="search-trigger" id="show-search" type="button" aria-haspopup="dialog" hidden>
+        <span class="search-icon" aria-hidden="true"></span><span>Search</span><kbd aria-hidden="true">Ctrl K</kbd>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="page-shell">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="index.html">Wiki home</a></li><li><span aria-current="page">Skill Matrix</span></li></ol></nav>
+  <div class="page-grid">
+    <main id="main" tabindex="-1">
+<header class="page-intro "><span class="badge ">Draft combat rules</span><h1>Skill Matrix</h1><p class="lede">Compare the four proposed soldiers and the effects of their signature actions on the river battlefield.</p></header>
+<aside class="notice" aria-label="Implementation status">
+  <strong>Prototype status</strong>
+  <p>The current Unity river slice supports selection and movement. Health, Attack, and extra melee reach below start from the Frontier Sandbox archetypes. Defense, abilities, and damage calculation are proposed values for the four-soldier MVP.</p>
+</aside>
+<section class="article-section" id="base-stats">
+  <h2>Base stats</h2>
+  <div class="table-wrap stats-table" role="region" aria-label="Base stats by soldier" tabindex="0">
+  <table><caption class="sr-only">Base stats by soldier</caption>
+    <thead><tr><th scope="col">Soldier</th><th scope="col">Health</th><th scope="col">Attack</th><th scope="col">Defense</th><th scope="col">Extra reach</th><th scope="col">Dry speed</th></tr></thead>
+    <tbody><tr><th scope="row"><a href="ardashir.html">Ardashir</a><small class="matrix-faction sasanian">Sasanian</small></th><td>100</td><td>24</td><td>12%</td><td>+0.54 m</td><td>1.6 m/s</td></tr>
+<tr><th scope="row"><a href="mihrak.html">Mihrak</a><small class="matrix-faction sasanian">Sasanian</small></th><td>100</td><td>24</td><td>12%</td><td>+0.54 m</td><td>1.6 m/s</td></tr>
+<tr><th scope="row"><a href="marcellus.html">Marcellus</a><small class="matrix-faction roman">Roman</small></th><td>144</td><td>28</td><td>22%</td><td>+0.31 m</td><td>1.6 m/s</td></tr>
+<tr><th scope="row"><a href="cassian.html">Cassian</a><small class="matrix-faction roman">Roman</small></th><td>144</td><td>28</td><td>22%</td><td>+0.31 m</td><td>1.6 m/s</td></tr></tbody>
+  </table>
+</div>
+  <p><strong>Attack</strong> is the raw damage of a basic hit. <strong>Defense</strong> is the percentage removed from an incoming hit. <strong>Extra reach</strong> is the unit’s modifier to shared melee spacing. <strong>Dry speed</strong> is the current locomotion speed before the <a href="river.html">wading slowdown</a>.</p>
+</section>
+<section class="article-section" id="signature-skills">
+  <h2>Signature skills</h2>
+  <div class="table-wrap skills-table" role="region" aria-label="Signature skill effects, duration and cooldown" tabindex="0">
+  <table><caption class="sr-only">Signature skill effects, duration and cooldown</caption>
+    <thead><tr><th scope="col">Soldier</th><th scope="col">Skill</th><th scope="col">Effect</th><th scope="col">Window</th><th scope="col">Cooldown</th></tr></thead>
+    <tbody><tr><th scope="row"><a href="ardashir.html">Ardashir</a><small class="matrix-faction sasanian">Sasanian</small></th><td><a href="ardashir.html#skill">Measured Thrust</a><small class="matrix-detail">Active · Next hit</small></td><td>The next basic attack gains 8 Attack and 0.30 m of extra reach.</td><td>4 s or next hit</td><td>12 s</td></tr>
+<tr><th scope="row"><a href="mihrak.html">Mihrak</a><small class="matrix-faction sasanian">Sasanian</small></th><td><a href="mihrak.html#skill">Steady Step</a><small class="matrix-detail">Active · Movement</small></td><td>Ignores the wading slowdown. The ford’s normal routing rules still apply.</td><td>4 s</td><td>12 s</td></tr>
+<tr><th scope="row"><a href="marcellus.html">Marcellus</a><small class="matrix-faction roman">Roman</small></th><td><a href="marcellus.html#skill">Shield Guard</a><small class="matrix-detail">Active · Defense</small></td><td>Adds 18 percentage points of Defense, bringing his total to 40% while active.</td><td>3 s</td><td>14 s</td></tr>
+<tr><th scope="row"><a href="cassian.html">Cassian</a><small class="matrix-faction roman">Roman</small></th><td><a href="cassian.html#skill">Follow-through</a><small class="matrix-detail">Active · Next hit</small></td><td>The next basic attack gains 6 Attack.</td><td>4 s or next hit</td><td>10 s</td></tr></tbody>
+  </table>
+</div>
+  <p>The cooldown begins on activation. A next-hit effect is spent on the first successful basic hit within its window. At the end of the window, unused effects expire.</p>
+</section>
+<section class="article-section" id="damage">
+  <h2>Damage calculation</h2>
+  <p>Apply the attacker’s skill bonus to Attack first, then reduce the result by the defender’s current Defense. Round to the nearest whole number, with a minimum of 1 damage for a hit. For example, Ardashir’s basic 24 Attack becomes 19 damage against Marcellus’s 22% Defense. During Shield Guard, Marcellus’s 40% Defense reduces the same hit to 14 damage.</p>
+  <p>Steady Step affects walking speed while wading. It still uses the same legal crossing area as every other move order.</p>
+</section>
+<section class="related"><h2>Related articles</h2><ul><li><a href="soldiers.html">Soldier Roster</a></li><li><a href="battlefield.html">River Ford</a></li><li><a href="river.html">River &amp; Ford</a></li></ul></section>
+    </main>
+    <aside class="wiki-aside">
+  <nav class="wiki-index" id="wiki-index" aria-labelledby="index-title" tabindex="-1">
+    <h2 id="index-title"><span class="index-mark" aria-hidden="true"></span> Contents</h2>
+    <div class="index-group"><h3>Wiki</h3><ul><li class="index-item"><a href="index.html" data-search="The Age of Conflicts wiki for the four-soldier MVP scene."><span>Overview</span></a></li><li class="index-item"><a href="battlefield.html" data-search="The river battlefield, the opening 2v2 layout, and current Unity controls. map scene prototype controls layout 2v2"><span>River Ford</span></a></li></ul></div><div class="index-group"><h3>Soldiers</h3><ul><li class="index-item"><a href="soldiers.html" data-search="The two Sasanian spearmen and two Roman heavy swordsmen in the proposed scene. infantry characters names units factions models equipment"><span>Soldier Roster</span></a></li><li class="index-item nested"><a href="ardashir.html" data-search="The lead Sasanian spearman at the ford. His long silhouette sets the front of the teal pair. Sasanian Spearman Point spearman Measured Thrust"><span>Ardashir</span></a></li><li class="index-item nested"><a href="mihrak.html" data-search="The second Sasanian spearman, with a draft skill built around wading through the ford. Sasanian Spearman Support spearman Steady Step"><span>Mihrak</span></a></li><li class="index-item nested"><a href="marcellus.html" data-search="The lead Roman heavy swordsman, identified by his tall red shield and short guard window. Roman Heavy Swordsman Point swordsman Shield Guard"><span>Marcellus</span></a></li><li class="index-item nested"><a href="cassian.html" data-search="The second Roman heavy swordsman. His draft skill adds damage to one follow-up swing. Roman Heavy Swordsman Support swordsman Follow-through"><span>Cassian</span></a></li></ul></div><div class="index-group"><h3>Terrain &amp; objects</h3><ul><li class="index-item"><a href="terrain.html" data-search="The river, water, sandstone wall, stones and olive tree in the MVP. assets objects scenery models environmental prop"><span>Terrain Overview</span></a></li><li class="index-item nested"><a href="river.html" data-search="A carved channel with one shallow gravel shelf connecting the two banks. crossing ford bank channel movement depth wade"><span>River &amp; Ford</span></a></li><li class="index-item nested"><a href="water.html" data-search="Moving turquoise shallows, deep teal water, and thin foam around the bank. foam material ripple shader color current refraction"><span>River Water</span></a></li><li class="index-item nested"><a href="wall.html" data-search="A short crenellated sandstone section set back from the far bank. fortification sandstone masonry crenellation collision"><span>Stone Wall</span></a></li><li class="index-item nested"><a href="stones.html" data-search="Dry sandstone boulders on the banks and smaller, darker stones in the shallows. rock boulder pebble scatter wet"><span>River Stones</span></a></li><li class="index-item nested"><a href="olive-tree.html" data-search="Low, silver-green crowns and curved trunks frame the banks. tree trees foliage crown vegetation branches"><span>Olive Tree</span></a></li></ul></div><div class="index-group"><h3>Combat reference</h3><ul><li class="index-item"><a href="skill-matrix.html" data-search="Compare each soldier’s attack, defense, movement and proposed signature skill. attack defense health damage powers range skills cooldown combat numbers stats" aria-current="page"><span>Skill Matrix</span></a></li></ul></div>
+  </nav>
+</aside>
+  </div>
+</div>
+<footer class="site-footer">
+  <div><a href="index.html">Age of Conflicts Wiki</a><span>River slice · MVP design reference</span></div>
+</footer>
+
+<dialog class="search-dialog" id="wiki-search-dialog" aria-labelledby="search-title">
+  <div class="search-heading">
+    <h2 id="search-title">Search the wiki</h2>
+    <form method="dialog"><button class="search-close" type="submit" aria-label="Close search">×</button></form>
+  </div>
+  <label class="sr-only" for="wiki-search">Search articles</label>
+  <input id="wiki-search" type="search" placeholder="Search soldiers, terrain, or skills" autocomplete="off" autofocus>
+  <p class="search-empty" id="search-empty" role="status" hidden>No matching articles.</p>
+  <ul id="search-results" class="search-results"></ul>
+</dialog>
+</body>
+</html>

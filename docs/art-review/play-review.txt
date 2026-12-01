@@ -1,0 +1,14 @@
+Unity 6000.6.6f1
+Intel(R) UHD Graphics / Direct3D11
+Player window 1961 x 802
+Ardashir path accepted: True
+Cassian path accepted: True
+Marcellus path accepted: True
+Mihrak path accepted: True
+Ardashir waded: True, completed at (1.10, 0.18, 13.00), target (1.10, 0.00, 13.00)
+Cassian waded: True, completed at (-1.11, 0.10, -12.64), target (-1.11, 0.00, -12.64)
+Marcellus waded: True, completed at (-1.72, 0.13, -12.64), target (-1.72, 0.00, -12.64)
+Mihrak waded: True, completed at (3.25, 0.08, 12.75), target (3.41, 0.00, 13.00)
+Surface-following selection rings enabled: True
+All units reached the opposite bank: True
+No valid continuous presentation timing was recorded.

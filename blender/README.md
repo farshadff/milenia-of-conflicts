@@ -1,0 +1,21 @@
+# Age of Conflicts — Blender
+
+Open `RiverFordEnvironment.blend` for the wall, smaller rocks and olive tree, `RiverFordBoulderScans.blend` for the large rocks and their packed maps, and `RiverFordSoldiers.blend` for the Sasanian and Roman rigs. Run these commands from the project root to export the models for Unity.
+
+    blender --background --python .\blender\scripts\build_ford_environment.py
+    blender --background --python .\blender\scripts\build_ford_boulder_scans.py
+    blender --background --python .\blender\scripts\build_ford_soldiers.py
+
+The environment FBXs go to `unity/Assets/AgeOfConflicts/Art/Models`. The soldier FBXs go to `unity/Assets/AgeOfConflicts/Characters/Exports`. Unity applies the material and scenery setup when rebuilding Desert Battlefield. The [graphics roadmap](../docs/river-ford-graphics-roadmap.md) links to the wiki references and recent captures.
+
+The soldier builder uses the checked-in face and eye subset in `references/ford_head_source.json`. Its source and CC0 license are recorded in the file. The boulder builder re-exports its textures from the saved Blender source.
+
+## Original character study
+
+From the project root, run:
+
+    blender --background --python .\blender\scripts\build_character_studies.py
+
+The script creates AgeOfConflictsCharacters.blend in this folder and exports one FBX per character into unity/Assets/AgeOfConflicts/Characters/Exports. Open the Unity project to import and view those exports.
+
+The models are editable mesh-part blockouts with simple object-level idle motion in the Blender scene. The FBX exports are static meshes; these models are for proportion and silhouette work and are not rigged production characters yet. Reference images are read from ../wiki/assets/art, so the artwork is not duplicated here.
