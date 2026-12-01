@@ -304,7 +304,12 @@ class Soldier:
             self.tube("Forearm with bracer", lower, "leather", [elbow, Vector(elbow).lerp(Vector(palm), 0.48), palm],
                       [0.051, 0.057, 0.035], sides=16)
             grip_axis = self.weapon_axis() if side > 0 else Vector((0, -0.5, 0.85)).normalized()
-            self.gripping_hand(lower, Vector(palm), grip_axis, shield_hand=side < 0)
+            hand = lower
+            if side > 0:
+                hand = "RHand"
+                wrist = Vector(palm)
+                self.bones[hand] = (wrist, wrist + (wrist - Vector(elbow)).normalized() * 0.075, lower)
+            self.gripping_hand(hand, Vector(palm), grip_axis, shield_hand=side < 0)
         self.shield()
         self.weapon()
 
@@ -409,8 +414,8 @@ class Soldier:
                               face(x + side * 0.102, z + 0.045, 0.007)], [0.008, 0.003], 5)
 
     def weapon(self):
-        grip = Vector((0.350, -0.184, 1.073))
-        bone = "RForearm"
+        bone = "RHand"
+        grip = Vector(self.bones[bone][0])
         axis = self.weapon_axis()
         if self.teal:
             self.tube("Ash spear shaft", bone, "strap", [grip - axis * 0.99, grip + axis * 1.18], [0.013, 0.011], 12)
@@ -488,7 +493,7 @@ class Soldier:
             obj.data.transform(mirror @ obj.matrix_world)
             obj.data.flip_normals()
             obj.matrix_world = Matrix.Identity(4)
-        for name in ("LArm", "LForearm", "RArm", "RForearm"):
+        for name in ("LArm", "LForearm", "RArm", "RForearm", "RHand"):
             head, tail, parent = self.bones[name]
             self.bones[name] = ((-head[0], head[1], head[2]), (-tail[0], tail[1], tail[2]), parent)
 

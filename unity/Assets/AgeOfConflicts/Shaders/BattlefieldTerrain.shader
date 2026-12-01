@@ -32,6 +32,7 @@ Shader "AgeOfConflicts/BattlefieldTerrain"
         sampler2D _ScrubColor, _ScrubNormal, _ScrubMask;
         sampler2D _LitterColor, _LitterNormal;
         float _DryScale, _GravelScale;
+        float _FordCloseupDetail;
 
         struct Input
         {
@@ -102,6 +103,18 @@ Shader "AgeOfConflicts/BattlefieldTerrain"
             bed *= lerp(float3(0.90, 0.75, 0.54), float3(1.43, 1.17, 0.87), input.color.g);
             float3 color = lerp(dry, bed, gravel) * (0.74 + broad * 0.42 + grit * 0.14);
             color *= lerp(1.0, float3(0.84, 0.83, 0.71), wet);
+
+            // Reuse the existing mipmapped sand map for a subtle close-range detail pass.
+            // The camera supplies a uniform blend, so the extra sample is skipped at distant zoom.
+            UNITY_BRANCH
+            if (_FordCloseupDetail > 0.01)
+            {
+                float2 detailUV = float2(uv.x * 0.83 - uv.y * 0.56, uv.x * 0.56 + uv.y * 0.83) * 1.38;
+                float detailLuma = dot(tex2D(_DryColor, detailUV).rgb, float3(0.299, 0.587, 0.114));
+                float detailShade = lerp(0.78, 1.18, saturate(detailLuma));
+                float detailMask = (1.0 - gravel * 0.66) * (1.0 - wet * 0.72);
+                color *= lerp(1.0, detailShade, _FordCloseupDetail * detailMask * 0.34);
+            }
 
             output.Albedo = color;
             output.Normal = normalize(lerp(sandNormal, bedNormal, gravel));

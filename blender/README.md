@@ -21,3 +21,11 @@ From the project root, run:
 The script creates AgeOfConflictsCharacters.blend in this folder and exports one FBX per character into unity/Assets/AgeOfConflicts/Characters/Exports. Open the Unity project to import and view those exports.
 
 The models are editable mesh-part blockouts with simple object-level idle motion in the Blender scene. The FBX exports are static meshes; these models are for proportion and silhouette work and are not rigged production characters yet. Reference images are read from ../wiki/assets/art, so the artwork is not duplicated here.
+
+## Expanded wiki roster
+
+The six later roster concepts have a separate editable Blender scene. From the project root, run:
+
+    blender --background --python .\blender\scripts\build_roster_concepts.py
+
+The script creates `RosterConcepts.blend`, a 4K lineup render, and standalone static FBX meshes for Bahram, Vardan, Piroz, Lucius, Diodoros, and Vibius under `blender/exports/RosterConcepts`. The models use the matching wiki concept art as design references. Their Blender meshes and materials remain editable; the FBXs are static and intended for visual prototyping rather than rigged animation.

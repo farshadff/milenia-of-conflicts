@@ -838,7 +838,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AgeOfConflicts.DesertSoldier
   unitName: Ardashir
-  moveSpeed: 1.6
+  moveSpeed: 1.45
   idlePeriod: 5.4
   idlePhase: 0.2
   modelForwardOffset: 0
@@ -1823,7 +1823,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AgeOfConflicts.DesertSoldier
   unitName: Marcellus
-  moveSpeed: 1.6
+  moveSpeed: 1.45
   idlePeriod: 5.9
   idlePhase: 1.2
   modelForwardOffset: 0
@@ -5437,7 +5437,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AgeOfConflicts.DesertSoldier
   unitName: Cassian
-  moveSpeed: 1.6
+  moveSpeed: 1.45
   idlePeriod: 6.8
   idlePhase: 3.7
   modelForwardOffset: 0
@@ -6984,7 +6984,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AgeOfConflicts.DesertSoldier
   unitName: Mihrak
-  moveSpeed: 1.6
+  moveSpeed: 1.45
   idlePeriod: 6.3
   idlePhase: 2.4
   modelForwardOffset: 0

@@ -19,6 +19,7 @@ Shader "AgeOfConflicts/FordUniform"
 
         fixed4 _Color;
         half _Metallic, _Smoothness, _Weave, _VertexTint;
+        float _FordCloseupDetail;
 
         struct Input
         {
@@ -40,8 +41,14 @@ Shader "AgeOfConflicts/FordUniform"
             float wear = Grain(floor(surfaceCell));
             float footprint = length(fwidth(model));
             float visibility = 1.0 - smoothstep(0.004, 0.036, footprint);
-            float threads = sin((model.x + model.z * 0.48) * 586.0) * sin(model.y * 731.0);
-            float weave = threads * 0.11 * _Weave * (1.0 - smoothstep(0.001, 0.012, footprint));
+            float weave = 0.0;
+            UNITY_BRANCH
+            if (_FordCloseupDetail > 0.01 && _Weave > 0.01)
+            {
+                float threads = sin((model.x + model.z * 0.48) * 145.0) * sin(model.y * 175.0);
+                float weaveVisibility = 1.0 - smoothstep(0.015, 0.038, footprint);
+                weave = threads * 0.12 * _Weave * _FordCloseupDetail * weaveVisibility;
+            }
             output.Albedo = _Color.rgb * lerp(1.0, input.color.rgb, _VertexTint)
                 * (1.0 + (wear - 0.5) * visibility * (0.13 + _Weave * 0.09) + weave);
             output.Metallic = _Metallic;

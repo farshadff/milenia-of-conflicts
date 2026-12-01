@@ -93,7 +93,7 @@ namespace AgeOfConflicts
             float depth = WaterDepthAt(position);
             if (depth <= 0f) return drySpeed;
 
-            // The dry battlefield pace is 1.6 m/s; 72% of that is 1.15 m/s in 0.30 m of water.
+            // The dry battlefield pace is 3.0 m/s; 72% of that is 2.16 m/s in 0.30 m of water.
             float depthFactor = Mathf.Lerp(1f, 0.72f, Mathf.Clamp01(depth / fordDepth));
             return drySpeed * depthFactor;
         }

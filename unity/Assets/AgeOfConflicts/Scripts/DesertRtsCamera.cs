@@ -6,6 +6,8 @@ namespace AgeOfConflicts
     [RequireComponent(typeof(Camera))]
     public sealed class DesertRtsCamera : MonoBehaviour
     {
+        private static readonly int CloseupDetailId = Shader.PropertyToID("_FordCloseupDetail");
+
         public float panSpeed = 24f;
         public float edgePanPixels = 18f;
         public float zoomSpeed = 5f;
@@ -13,9 +15,12 @@ namespace AgeOfConflicts
         public float maxZoom = 43f;
         public float mapLimit = 45f;
         public float minimumOpeningWidth;
+        [Min(0f)] public float detailStartZoom = 6.2f;
+        [Min(0f)] public float detailFullZoom = 4.3f;
 
         private Camera targetCamera;
         private Vector3 groundFocusOffset;
+        private float lastDetailBlend = -1f;
 
         private void Awake()
         {
@@ -26,6 +31,13 @@ namespace AgeOfConflicts
             if (minimumOpeningWidth > 0f)
                 targetCamera.orthographicSize = Mathf.Clamp(
                     Mathf.Max(targetCamera.orthographicSize, minimumOpeningWidth / (2f * targetCamera.aspect)), minZoom, maxZoom);
+            UpdateCloseupDetail();
+        }
+
+        private void OnDisable()
+        {
+            Shader.SetGlobalFloat(CloseupDetailId, 0f);
+            lastDetailBlend = -1f;
         }
 
         private void Update()
@@ -54,6 +66,20 @@ namespace AgeOfConflicts
             float scroll = Input.mouseScrollDelta.y;
             if (Mathf.Abs(scroll) > 0.01f)
                 targetCamera.orthographicSize = Mathf.Clamp(targetCamera.orthographicSize - scroll * zoomSpeed, minZoom, maxZoom);
+
+            UpdateCloseupDetail();
+        }
+
+        private void UpdateCloseupDetail()
+        {
+            float zoomRange = Mathf.Abs(detailStartZoom - detailFullZoom);
+            float blend = zoomRange > 0.001f
+                ? Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(detailStartZoom, detailFullZoom, targetCamera.orthographicSize))
+                : targetCamera.orthographicSize <= detailFullZoom ? 1f : 0f;
+
+            if (Mathf.Abs(blend - lastDetailBlend) < 0.005f) return;
+            Shader.SetGlobalFloat(CloseupDetailId, blend);
+            lastDetailBlend = blend;
         }
     }
 }

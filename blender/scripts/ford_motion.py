@@ -7,10 +7,10 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 
 
 FPS = 30
-WALK_DISTANCE = 1.26
-WADE_DISTANCE = 0.94
-WALK_STANCE = 0.61
-WADE_STANCE = 0.66
+WALK_DISTANCE = 1.10
+WADE_DISTANCE = 0.88
+WALK_STANCE = 0.60
+WADE_STANCE = 0.64
 SOLE = Vector((0.0, -0.053, -0.105))
 FORWARD = Vector((0.0, -1.0, 0.0))
 
@@ -71,7 +71,7 @@ def place_leg(bones, hips, prefix, step):
     place_segment(foot, ankle, toe_rotation @ foot.bone.matrix_local.to_quaternion(), shin_pose)
 
 
-def pose(rig, teal, feet, *, lower, shift, lean, twist, swing, drift, lookout=0.0):
+def pose(rig, teal, feet, *, lower, shift, lean, twist, swing, drift, lookout=0.0, carry=None):
     bones = rig.pose.bones
     hips = bones["Hips"]
     rotate(hips, pitch=lean * 0.31, bank=shift * 42, yaw=twist * 0.37)
@@ -84,8 +84,12 @@ def pose(rig, teal, feet, *, lower, shift, lean, twist, swing, drift, lookout=0.
     rotate(bones["Head"], pitch=-lean * 0.44, bank=shift * 29, yaw=lookout + twist * 0.36)
     rotate(bones["LArm"], pitch=0.8 - swing * 0.38, yaw=drift * 0.42)
     rotate(bones["LForearm"], pitch=swing * 0.23 + lean * 0.21, yaw=-drift * 0.28)
-    rotate(bones["RArm"], pitch=swing * (0.38 if teal else 0.78), bank=drift * 0.42)
-    rotate(bones["RForearm"], pitch=-swing * (0.81 if teal else 0.32))
+    if carry is None:
+        carry = ((swing * (0.38 if teal else 0.78), drift * 0.42, 0),
+                 (-swing * (0.81 if teal else 0.32), 0, 0),
+                 (drift * (-0.24 if teal else 0.36), 0, -drift * 0.14))
+    for name, (pitch, bank, yaw) in zip(("RArm", "RForearm", "RHand"), carry):
+        rotate(bones[name], pitch=pitch, bank=bank, yaw=yaw)
     rotate(bones["CloakFold"], pitch=0.64 * drift - lean * 0.20, bank=twist * 0.61, yaw=drift * 0.56)
     rotate(bones["CloakHem"], pitch=drift * 1.26 - lean * 0.35, bank=twist * 1.1, yaw=drift)
     rotate(bones["Crest"], pitch=drift * (-0.66 if teal else -0.45), bank=-twist * 0.62)
@@ -108,17 +112,21 @@ def stride_foot(phase, water):
     stance = WADE_STANCE if water else WALK_STANCE
     leading = length * stance / 2
     width = 0.029 if water else 0.007
+    heel_angle = -5.0 if water else -7.0
+    toe_angle = 19.0 if water else 17.0
+    toe_out = 7.0 if water else 4.0
     if phase <= stance:
-        heel = (1 - ease(phase / 0.12)) * (-6.5 if water else -11.0)
-        toe = ease((phase - stance + 0.15) / 0.15) * (24 if water else 28)
-        return (leading - phase * length, 0.0, heel + toe, width, 8.0 if water else 4.0)
+        heel = (1 - ease(phase / 0.12)) * heel_angle
+        toe = ease((phase - stance + 0.15) / 0.15) * toe_angle
+        return (leading - phase * length, 0.0, heel + toe, width, toe_out)
 
     swing = (phase - stance) / (1 - stance)
     forward = mix(-leading, leading, ease(swing))
     forward -= length * (1 - stance) * swing * (1 - swing) * (1 - 2 * swing)
-    lift = (0.255 if water else 0.149) * math.sin(math.pi * swing) ** 1.26
-    roll = mix(24 if water else 28, -6.5 if water else -11.0, ease(swing * 1.37))
-    return (forward, lift, roll, width + math.sin(math.pi * swing) * 0.017, 8.0 if water else 4.0)
+    arc = math.sin(math.pi * swing) ** 2
+    lift = (0.162 if water else 0.087) * arc
+    roll = mix(toe_angle, heel_angle, ease(swing * 1.37))
+    return (forward, lift, roll, width + arc * 0.010, toe_out)
 
 
 def stride(rig, teal, time, water=False):
@@ -126,13 +134,33 @@ def stride(rig, teal, time, water=False):
     step = math.sin(phase)
     # The boot moves back at the same speed as the soldier moves forward during stance.
     # Pelvis height drops near each contact and rises over the supporting boot.
-    lower = (0.100 if water else 0.071) + (0.020 if water else 0.025) * math.cos(2 * phase - 0.44)
-    shift = math.sin(phase - 0.73) * (0.039 if water else 0.028)
-    lean = (8.3 if water else 5.8) + math.sin(2 * phase - 0.6) * 2.0
+    lower = (0.067 if water else 0.050) + (0.017 if water else 0.014) * math.cos(2 * phase - 0.44)
+    shift = math.sin(phase - 0.73) * (0.028 if water else 0.018)
+    lean = (4.2 if water else 2.6) + math.sin(2 * phase - 0.6) * 0.85
     pose(rig, teal, (stride_foot(time % 1, water), stride_foot((time + 0.5) % 1, water)),
-         lower=lower, shift=shift, lean=lean, twist=step * (5.0 if water else 4.5),
-         swing=math.sin(phase + 0.59) * (9.0 if water else 10.5),
-         drift=math.sin(2 * phase - 1.16) * (5.0 if water else 5.7))
+         lower=lower, shift=shift, lean=lean, twist=step * (3.2 if water else 2.4),
+         swing=-math.cos(phase) * (8.2 if water else 9.6),
+         drift=math.sin(2 * phase - 1.16) * (3.0 if water else 2.0),
+         carry=stride_carry(phase, teal, 0.84 if water else 1))
+
+
+def stride_carry(phase, spear, weight):
+    # The arm leads opposite its leg. The elbow and wrist reverse later in the step.
+    reach = math.cos(phase - 0.16)
+    elbow = math.cos(phase - 0.52)
+    wrist = math.cos(phase - 0.83)
+    landing = math.sin(2 * phase - 0.66)
+    side = math.sin(phase - 0.35)
+    if spear:
+        # Counter the shoulder at the wrist so the long shaft stays near its carry angle.
+        joints = ((-6.8 * reach, 0.80 * side, 0.45 * side),
+                  (3.6 * elbow, -0.4 * side, 0.0),
+                  (2.8 * wrist + 0.22 * landing, -0.30 * side, -0.45 * side))
+    else:
+        joints = ((-10.0 * reach, 1.5 * side, 0.8 * side),
+                  (4.0 * elbow + 0.3 * landing, -0.5 * side, 0.0),
+                  (-2.2 * wrist + 0.4 * landing, -0.55 * side, 0.85 * side))
+    return tuple(tuple(angle * weight for angle in joint) for joint in joints)
 
 
 def turn(rig, teal, time, direction):

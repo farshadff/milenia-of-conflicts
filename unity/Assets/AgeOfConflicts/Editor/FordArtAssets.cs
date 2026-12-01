@@ -163,7 +163,9 @@ namespace AgeOfConflicts
                 animator.avatar = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Avatar>().FirstOrDefault();
             }
             animator.applyRootMotion = false;
-            unit.AddComponent<FordSoldierMotion>().Configure(ready, walk, wade, left, right, stop);
+            bool carriesSpear = Path.GetFileNameWithoutExtension(path)
+                .IndexOf("Sasanian", StringComparison.OrdinalIgnoreCase) >= 0;
+            unit.AddComponent<FordSoldierMotion>().Configure(ready, walk, wade, left, right, stop, carriesSpear);
         }
 
         internal static GameObject Model(string name)

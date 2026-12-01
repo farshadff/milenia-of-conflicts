@@ -9,7 +9,7 @@ namespace AgeOfConflicts
     public sealed class DesertSoldier : MonoBehaviour
     {
         public string unitName;
-        public float moveSpeed = 1.6f;
+        public float moveSpeed = 1.45f;
         public float idlePeriod = 5.8f;
         public float idlePhase;
         public float modelForwardOffset = 180f;
@@ -20,6 +20,7 @@ namespace AgeOfConflicts
         private readonly List<Vector3> moveWaypoints = new List<Vector3>();
         private readonly List<Vector3> requestedWaypoints = new List<Vector3>();
         private int waypointIndex;
+        private float currentSpeed;
         private bool isMoving;
         private bool isSelected;
         private Quaternion movementRotation;
@@ -102,73 +103,100 @@ namespace AgeOfConflicts
             isMoving = moveWaypoints.Count > 0;
         }
 
-        private void Update()
+        // Apply the final foot pose after any Animator on the imported model has evaluated.
+        private void LateUpdate()
         {
             Vector3 groundPosition = new Vector3(transform.position.x, 0f, transform.position.z);
             Vector3 beforeMove = groundPosition;
             Quaternion beforeTurn = movementRotation;
             RiverBattlefield river = RiverBattlefield.Active;
 
-            if (isMoving)
-            {
-                while (waypointIndex < moveWaypoints.Count)
-                {
-                    Vector3 next = moveWaypoints[waypointIndex];
-                    Vector3 toWaypoint = new Vector3(next.x - groundPosition.x, 0f, next.z - groundPosition.z);
-                    if (toWaypoint.sqrMagnitude > 0.12f * 0.12f) break;
-                    groundPosition = new Vector3(next.x, 0f, next.z);
-                    waypointIndex++;
-                }
-
-                if (waypointIndex >= moveWaypoints.Count)
-                {
-                    isMoving = false;
-                }
-                else
-                {
-                    Vector3 next = moveWaypoints[waypointIndex];
-                    Vector3 offset = new Vector3(next.x - groundPosition.x, 0f, next.z - groundPosition.z);
-                    Vector3 direction = offset.normalized;
-                    float speed = river == null ? moveSpeed : river.MovementSpeedAt(moveSpeed, groundPosition);
-                    groundPosition = Vector3.MoveTowards(groundPosition, next, speed * Time.deltaTime);
-                    groundPosition.y = 0f;
-                    Quaternion facing = Quaternion.LookRotation(direction) * Quaternion.Euler(0f, modelForwardOffset, 0f);
-                    movementRotation = Quaternion.RotateTowards(movementRotation, facing, 420f * Time.deltaTime);
-                }
-            }
+            if (isMoving) groundPosition = AdvanceMovement(groundPosition, river, Time.deltaTime);
 
             float cycle = Time.time * (Mathf.PI * 2f / Mathf.Max(0.5f, idlePeriod)) + idlePhase;
             float groundHeight = river == null ? 0f : river.GroundHeight(groundPosition);
             float waterDepth = river == null ? 0f : river.WaterDepthAt(groundPosition);
-            float distance = Vector3.Distance(beforeMove, groundPosition);
+            Vector3 travel = groundPosition - beforeMove;
+            float distance = travel.magnitude;
+            float yawDelta = Vector3.SignedAngle(beforeTurn * Vector3.forward,
+                movementRotation * Vector3.forward, Vector3.up);
             if (motion != null && motion.IsReady)
             {
                 transform.SetPositionAndRotation(new Vector3(groundPosition.x, groundHeight, groundPosition.z), movementRotation);
-                float yawDelta = Vector3.SignedAngle(beforeTurn * Vector3.forward, movementRotation * Vector3.forward, Vector3.up);
                 motion.Advance(distance, waterDepth, cycle / (Mathf.PI * 2f), yawDelta, Time.deltaTime, river);
             }
             else
             {
-                ApplyLegacyPose(groundPosition, groundHeight, waterDepth, distance, cycle, river);
+                ApplyLegacyPose(groundPosition, groundHeight, waterDepth, travel, cycle, yawDelta, river);
             }
             if (isSelected && selectionRing != null) PlaceSelectionRing(river, false);
         }
 
-        private void ApplyLegacyPose(Vector3 position, float groundHeight, float waterDepth, float distance, float cycle,
-            RiverBattlefield river)
+        private Vector3 AdvanceMovement(Vector3 position, RiverBattlefield river, float dt)
+        {
+            const float braking = 5.5f;
+            while (waypointIndex < moveWaypoints.Count)
+            {
+                Vector3 next = moveWaypoints[waypointIndex];
+                next.y = 0f;
+                Vector3 offset = next - position;
+                float remaining = offset.magnitude;
+                if (remaining <= 0.001f)
+                {
+                    waypointIndex++;
+                    continue;
+                }
+
+                Vector3 direction = offset / remaining;
+                Quaternion facing = Quaternion.LookRotation(direction) * Quaternion.Euler(0f, modelForwardOffset, 0f);
+                movementRotation = Quaternion.RotateTowards(movementRotation, facing, 500f * dt);
+                float alignment = HeadingPace(Quaternion.Angle(movementRotation, facing));
+                float pace = river == null ? moveSpeed : river.MovementSpeedAt(moveSpeed, position);
+
+                // Brake into the destination or a bend while allowing a straight path to keep its pace.
+                float exitSpeed = 0f;
+                if (waypointIndex + 1 < moveWaypoints.Count)
+                {
+                    Vector3 outgoing = moveWaypoints[waypointIndex + 1] - next;
+                    outgoing.y = 0f;
+                    exitSpeed = pace * HeadingPace(Vector3.Angle(direction, outgoing));
+                }
+
+                float arrivalLimit = Mathf.Sqrt(exitSpeed * exitSpeed + 2f * braking * remaining);
+                float targetSpeed = Mathf.Min(pace, arrivalLimit) * alignment;
+                float rate = targetSpeed < currentSpeed ? braking : 6.5f;
+                currentSpeed = Mathf.MoveTowards(currentSpeed, targetSpeed, rate * dt);
+                // A new order can reverse the unit before its previous speed has reached zero.
+                return Vector3.MoveTowards(position, next, Mathf.Min(currentSpeed, pace * alignment) * dt);
+            }
+
+            isMoving = false;
+            currentSpeed = 0f;
+            return position;
+        }
+
+        private static float HeadingPace(float angle)
+            => 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(10f, 65f, angle));
+
+        private void ApplyLegacyPose(Vector3 position, float groundHeight, float waterDepth, Vector3 travel,
+            float cycle, float yawDelta, RiverBattlefield river)
         {
             float bob = isMoving
                 ? 0.035f + Mathf.Sin(cycle * 2.6f) * 0.032f
                 : 0.018f + Mathf.Sin(cycle) * 0.014f;
             float sway = Mathf.Sin(cycle * 0.72f) * (isMoving ? 1.2f : 0.55f);
             float lean = Mathf.Sin(cycle * (isMoving ? 2.6f : 0.5f)) * (isMoving ? 1.5f : 0.35f);
-            transform.rotation = movementRotation * Quaternion.Euler(lean, sway, 0f);
+            transform.rotation = pose == null
+                ? movementRotation * Quaternion.Euler(lean, sway, 0f)
+                : movementRotation;
 
-            if (pose != null) bob = 0.005f + Mathf.Sin(cycle) * 0.004f;
+            if (pose != null) bob = pose.BodyBob(travel.magnitude, cycle, Time.deltaTime);
             transform.position = new Vector3(position.x, groundHeight + bob, position.z);
-            Transform planted = pose?.Update(distance, waterDepth, cycle, Time.deltaTime);
+            Vector3 facing = movementRotation * (Quaternion.Euler(0f, -modelForwardOffset, 0f) * Vector3.forward);
+            Vector3 strideForward = travel.sqrMagnitude > 0.00000001f ? travel.normalized : facing;
+            Vector3? planted = pose?.Update(travel.magnitude, strideForward, waterDepth, cycle, Time.deltaTime, river, yawDelta);
             if (planted != null && river != null && river.footsteps != null)
-                river.footsteps.Emit(planted.position, river);
+                river.footsteps.Emit(planted.Value, river);
         }
 
         private void PlaceSelectionRing(RiverBattlefield river, bool force)
